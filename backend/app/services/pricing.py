@@ -39,3 +39,20 @@ def price_floor_sen(service: dict) -> int:
         return 1
     floor = Decimal(estimated_max_cost_sen(service)) * config.PRICE_FLOOR_FACTOR
     return max(1, int(floor.to_integral_value(rounding="ROUND_CEILING")))
+
+
+def rate_floor_sen_per_1k(service: dict) -> int:
+    """Lowest SME rate per 1K tokens: AI cost per 1K tokens at the benchmark's average input/output mix
+    x PRICE_FLOOR_FACTOR, rounded up (EC-10). Webhook freelancers pay their own AI cost, so their floor is 1."""
+    if service["execution_mode"] != "HOSTED":
+        return 1
+    from .. import store  # local import: store imports the benchmark, which this module must not depend on
+
+    version = store.VERSIONS.get(service.get("active_verified_version_id") or "")
+    mix = ((version or {}).get("benchmark") or {}).get("token_mix") or {
+        "input": service["base_input_tokens"], "output": service["base_output_tokens"]}
+    prices = config.MODEL_PRICES_NUSD_PER_TOKEN[service["model_alias"]]
+    total = mix["input"] + mix["output"]
+    nano_usd_per_1k = Decimal(mix["input"] * prices["input"] + mix["output"] * prices["output"]) * 1000 / total
+    floor = nano_usd_per_1k * config.SEN_PER_USD / Decimal(1_000_000_000) * config.PRICE_FLOOR_FACTOR
+    return max(1, int(floor.to_integral_value(rounding="ROUND_CEILING")))

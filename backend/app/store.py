@@ -67,26 +67,33 @@ CATEGORIES = {
 }
 
 # profile: high / mid / low  (see services/mock_ai.py)
+# rate = SME price per 1K tokens in sen; strengths = quality level per data segment ("*" = default).
 # price = fixed SME price per job in sen (LEGACY until Task 12). base_in/out = each freelancer's true token profile,
 # used for simulated metering; webhooks have one too (their AI cost is theirs, so pricing.meter still charges 0).
 _SERVICE_SEEDS = [
     dict(slug="pasarchat-pro", name="PasarChat Pro MY-SG", tagline="Manglish-native replies with store-policy citations.",
          seller="org-lembah", category=REPLIES, mode="HOSTED", profile="high", price=15, model="opus-5.5", base_in=2800, base_out=500,
+         rate=5, strengths={"*": "high"},
          source_badge="MERCHANT_RAG", zdr=True, region="Global (Zero-Retention API)"),
     dict(slug="warungbot-webhook-v2", name="WarungBot Webhook v2", tagline="Fast, cheap third-party Python webhook.",
          seller="org-arif", category=REPLIES, mode="WEBHOOK", profile="mid", price=12, model=None, base_in=1800, base_out=400,
+         rate=5, strengths={"BM": "high", "MANGLISH": "high", "EN": "mid", "ZH": "low"},
          source_badge="UNCITED", zdr=False, region="Seller infrastructure (self-declared)"),
     dict(slug="quickreply-basic", name="QuickReply Basic", tagline="Single-prompt wrapper, no knowledge base.",
          seller="org-basicbot", category=REPLIES, mode="HOSTED", profile="low", price=5, model="haiku-5.5", base_in=800, base_out=200,
+         rate=5, strengths={"*": "low"},
          source_badge="UNCITED", zdr=True, region="Global (Zero-Retention API)"),
     dict(slug="myinvois-vision-rag", name="MyInvois Vision+RAG Extractor", tagline="Vision extraction + LHDN code RAG with citations.",
          seller="org-arif", category=RECEIPTS, mode="HOSTED", profile="high", price=35, model="opus-5.5", base_in=4800, base_out=1000,
+         rate=6, strengths={"*": "high"},
          source_badge="OFFICIAL_RAG", zdr=True, region="Global (Zero-Retention API)"),
     dict(slug="docuscan-cross-border", name="DocuScan Cross-Border API", tagline="Strong on bilingual CN/EN & SG supplier invoices.",
          seller="org-cyberai", category=RECEIPTS, mode="WEBHOOK", profile="mid", price=25, model=None, base_in=3000, base_out=700,
+         rate=5, strengths={"CNY": "high", "SGD": "high", "MYR": "low"},
          source_badge="UNCITED", zdr=False, region="Seller VPC, Singapore (self-declared)"),
     dict(slug="fastocr-lite", name="FastOCR Lite", tagline="Text-only OCR baseline. Cheapest option.",
          seller="org-basicbot", category=RECEIPTS, mode="HOSTED", profile="low", price=10, model="haiku-5.5", base_in=1500, base_out=400,
+         rate=5, strengths={"*": "low"},
          source_badge="UNCITED", zdr=True, region="Global (Zero-Retention API)"),
 ]
 
@@ -133,7 +140,7 @@ def _make_version(svc: dict, number: int, cfg: dict, verified: bool) -> dict:
 
 
 def _apply_benchmark(svc: dict, v: dict) -> dict:
-    bm = run_benchmark(svc["category"], svc["profile"], v["id"] + v["config_hash"])
+    bm = run_benchmark(svc["category"], svc, v["id"] + v["config_hash"])
     bm["completed_at"] = now()
     v["benchmark"] = bm
     v["tier"] = bm["tier"]
@@ -148,7 +155,7 @@ def reset_services() -> None:
     for s in _SERVICE_SEEDS:
         svc = {
             "slug": s["slug"], "name": s["name"], "tagline": s["tagline"], "seller_org_id": s["seller"], "category": s["category"],
-            "execution_mode": s["mode"], "profile": s["profile"], "price_per_job_sen": s["price"], "job_unit": JOB_UNIT[s["category"]],
+            "execution_mode": s["mode"], "profile": s["profile"], "strengths": s["strengths"], "rate_sen_per_1k": s["rate"], "price_per_job_sen": s["price"], "job_unit": JOB_UNIT[s["category"]],
             "model_alias": s["model"], "base_input_tokens": s["base_in"], "base_output_tokens": s["base_out"],
             "source_badge": s["source_badge"], "_zdr": s["zdr"], "_region": s["region"],
             "webhook_url": config.DEMO_WEBHOOK_URL if s["mode"] == "WEBHOOK" else None,

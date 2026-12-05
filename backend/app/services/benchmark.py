@@ -8,8 +8,11 @@ from collections import defaultdict
 
 from ..seed_cases import REPLIES, hidden_cases
 from . import mock_ai
+from .profiles import build_profile
 from .rag import chunk_exists
+from .segments import profile_for, segment_of, tags_of
 from .ssrf_client import WebhookError
+from .tokens import count_tokens, simulated_usage
 from .validation import RECEIPT_SCHEMA, validate_and_check
 
 WEIGHTS = {REPLIES: (0.55, 0.25, 0.20)}
@@ -68,15 +71,26 @@ def _sim_latencies(version_key: str, profile: str, n: int) -> list[int]:
     return out
 
 
-def run_benchmark(category_slug: str, profile: str, version_key: str) -> dict:
-    """Execute all hidden cases and return the benchmark_runs payload."""
+def run_benchmark(category_slug: str, svc: dict, version_key: str) -> dict:
+    """Execute all hidden cases and return the benchmark_runs payload, including the token profile
+    that per-task estimates are built from (token-estimation spec) and per-tag scores (evidence lines)."""
+    profile = svc["profile"]
     cases = hidden_cases(category_slug)
     scorer = score_reply_case if category_slug == REPLIES else score_receipt_case
     schema_key = SCHEMA_KEY.get(category_slug, RECEIPT_SCHEMA)
     fields, judges, cited, valid_cited, passed, schema_valid = [], [], 0, 0, 0, 0
     by_lang: dict[str, list[float]] = defaultdict(list)
-    for case in cases:
-        raw = mock_ai.run_extractor(category_slug, case["text"], profile)
+    by_tag: dict[str, list[float]] = defaultdict(list)
+    points: list[tuple[int, int]] = []
+    usages: list[tuple[int, int]] = []
+    for i, case in enumerate(cases):
+        usage = simulated_usage(svc, case["text"], f"{version_key}:bench:{i}")
+        usages.append((usage["input_tokens"], usage["output_tokens"]))
+        # x = the item's own tokens (what an SME supplies), so estimate(profile, item tokens) lines up; the
+        # freelancer's fixed overhead lands in the intercept a.
+        points.append((count_tokens(case["text"]), usage["input_tokens"] + usage["output_tokens"]))
+        case_profile = profile_for(svc, segment_of(category_slug, case["text"]))
+        raw = mock_ai.run_extractor(category_slug, case["text"], case_profile)
         try:
             out = validate_and_check(schema_key, raw)
             schema_ok = True
@@ -88,6 +102,8 @@ def run_benchmark(category_slug: str, profile: str, version_key: str) -> dict:
         cited += len(cites)
         valid_cited += sum(1 for c in cites if chunk_exists(c))
         by_lang[case["language_tag"]].append(f)
+        for tag in tags_of(category_slug, case["text"]):
+            by_tag[tag].append(f)
         passed += 1 if f >= 75 and schema_ok else 0
     n = len(cases)
     field_score = statistics.mean(fields)
@@ -106,6 +122,9 @@ def run_benchmark(category_slug: str, profile: str, version_key: str) -> dict:
         "tier": tier_for(composite),
         "language_breakdown": {k: round(statistics.mean(v), 1) for k, v in sorted(by_lang.items())},
         "cases_by_language": {k: len(v) for k, v in sorted(by_lang.items())},
+        "tag_breakdown": {k: round(statistics.mean(v), 1) for k, v in sorted(by_tag.items())},
+        "token_profile": build_profile(points),
+        "token_mix": {"input": round(statistics.mean(u[0] for u in usages)), "output": round(statistics.mean(u[1] for u in usages))},
         "latency_p50_ms": lats[n // 2], "latency_p95_ms": lats[min(n - 1, int(n * 0.95))],
         "judge_provider_used": "cross-provider rubric judge (heuristic stand-in)",
         "error_rate_pct": round((n - passed) / n * 100, 1),

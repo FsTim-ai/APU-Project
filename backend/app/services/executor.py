@@ -13,6 +13,7 @@ from .. import config, store
 from ..seed_cases import REPLIES
 from . import mock_ai, pii_shield, pricing
 from .benchmark import LATENCY_BAND, _sim_latencies
+from .segments import profile_for, segment_of
 from .ssrf_client import WebhookError, call_webhook
 from .validation import validate_and_check
 
@@ -41,7 +42,7 @@ async def execute(svc: dict, version: dict, text: str, pii_mask: bool, emit: Emi
                 if st == "generating" and force_fail:
                     raise WebhookError({"timeout": "FAILED_TIMEOUT", "schema": "FAILED_SCHEMA"}.get(force_fail, "FAILED_UPSTREAM"),
                                        f"Simulated {force_fail} failure")
-            raw = mock_ai.run_extractor(svc["category"], text, svc["profile"])
+            raw = mock_ai.run_extractor(svc["category"], text, profile_for(svc, segment_of(svc["category"], text)))
             output = validate_and_check(schema_key, raw)
         else:
             mapping: dict[str, str] = {}

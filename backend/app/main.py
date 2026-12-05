@@ -337,7 +337,8 @@ async def dev_overview(x_demo_seller: str | None = Header(None)):
                      "model_alias": s["model_alias"],
                      "estimated_tokens": {"input": typical["input_tokens"], "output": typical["output_tokens"]},
                      "estimated_inference_cost_sen": typical["inference_cost_sen"],
-                     "price_floor_sen": pricing.price_floor_sen(s)})
+                     "price_floor_sen": pricing.price_floor_sen(s),
+                     "rate_sen_per_1k": s["rate_sen_per_1k"], "rate_floor_sen_per_1k": pricing.rate_floor_sen_per_1k(s)})
     return {"seller": o, "services": svcs, "earnings": ledger.earnings(o["id"]), "verification_fee_sen": config.DEV_VERIFICATION_FEE_SEN}
 
 
@@ -346,6 +347,7 @@ class EditIn(BaseModel):
     temperature: float | None = Field(None, ge=0, le=1)
     webhook_url: str | None = None
     price_per_job_sen: int | None = Field(None, ge=1)
+    rate_sen_per_1k: int | None = Field(None, ge=1)
 
 
 @app.post("/v1/developer/services/{slug}/edit")
@@ -358,7 +360,16 @@ async def dev_edit(slug: str, body: EditIn, x_demo_seller: str | None = Header(N
         floor = pricing.price_floor_sen(svc)
         if body.price_per_job_sen < floor:
             raise HTTPException(422, f"Price below floor: must be at least {floor} sen (estimated max AI cost × {config.PRICE_FLOOR_FACTOR}).")
+    if body.rate_sen_per_1k is not None:
+        rate_floor = pricing.rate_floor_sen_per_1k(svc)
+        if body.rate_sen_per_1k < rate_floor:
+            raise HTTPException(422, f"Rate below floor: must be at least {rate_floor} sen per 1K tokens "
+                                     f"(AI cost per 1K tokens × {config.PRICE_FLOOR_FACTOR}).")
+    # validate everything before changing anything, so a rejected edit leaves the service untouched
+    if body.price_per_job_sen is not None:
         svc["price_per_job_sen"] = body.price_per_job_sen
+    if body.rate_sen_per_1k is not None:
+        svc["rate_sen_per_1k"] = body.rate_sen_per_1k
     cfg = dict(store.latest_version(slug)["config"])
     if svc["execution_mode"] == "HOSTED":
         if body.system_prompt is not None: cfg["system_prompt"] = body.system_prompt
