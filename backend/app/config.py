@@ -7,6 +7,8 @@ WEBHOOK_TIMEOUT_S = float(os.getenv("WEBHOOK_TIMEOUT_S", "20"))
 WEBHOOK_MAX_BYTES = 1_048_576
 HMAC_REPLAY_WINDOW_S = 300
 CORS_ORIGINS = [o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000").split(",") if o.strip()]
+# Optional regex, e.g. https://.*\.vercel\.app, to also allow preview deployments.
+CORS_ORIGIN_REGEX = os.getenv("CORS_ORIGIN_REGEX") or None
 DEMO_WEBHOOK_SECRET = os.getenv("DEMO_WEBHOOK_SECRET", "kedai-demo-webhook-secret")
 DEMO_WEBHOOK_URL = os.getenv("DEMO_WEBHOOK_URL", "http://127.0.0.1:9000/execute")
 DEMO_WEBHOOK_URL_CAT2 = os.getenv("DEMO_WEBHOOK_URL_CAT2", "http://127.0.0.1:9000/execute")
