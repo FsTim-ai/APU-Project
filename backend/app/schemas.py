@@ -67,3 +67,21 @@ SCHEMA_REGISTRY = {
     "CustomerReplyAndOrderOutput.v1": CustomerReplyAndOrderOutput,
     "MyInvoisExtractionOutput.v1": MyInvoisExtractionOutput,
 }
+
+
+# ----------------------------------------------------------------------------- form-first task requests
+class TaskQuoteIn(BaseModel):
+    """One job form submission (form-first design §6.1): the items plus what matters to the SME."""
+    category_slug: str
+    items: list[str] = []
+    items_text: str | None = None  # alternative to items: one block per item, separated by lines equal to '---'
+    details: dict[str, str | bool] = {}
+    priority: Literal["QUALITY", "BALANCED", "PRICE"] = "BALANCED"
+    privacy_strict: bool = False
+    budget_sen: int | None = Field(None, ge=1)
+
+
+class TaskCreateIn(BaseModel):
+    quote_id: str
+    service_slug: str
+    force_overrun: bool = False

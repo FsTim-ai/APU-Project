@@ -51,3 +51,4 @@ def assert_safe_startup() -> None:
 # Personalised matching (form-first design §7): (quality, price, privacy) weights per SME priority.
 MATCH_WEIGHTS = {"QUALITY": (0.75, 0.15, 0.10), "BALANCED": (0.55, 0.35, 0.10), "PRICE": (0.35, 0.55, 0.10)}
 PRIVACY_FIT = {"PLATFORM_ENFORCED": 1.0, "SELF_DECLARED": 0.5}
+QUOTE_TTL_MIN = 30  # a quote's prices hold this long (quote integrity, form-first design §8)

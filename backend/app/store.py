@@ -192,11 +192,13 @@ PAYMENTS: dict[str, dict] = {}       # keyed by idempotency key
 RUNS: list[dict] = []
 LEDGER: list[dict] = []
 RATE_LIMIT: dict[str, list[float]] = {}
+QUOTES: dict[str, dict] = {}       # quote_id -> stored quote (form-first design §8)
+TASKS: dict[str, dict] = {}        # task_id -> task record
 TASK_HOLDS: dict[str, int] = {}    # task_id -> sen currently held in escrow for that task
 
 
 def reset_money() -> None:
-    WALLETS.clear(); PAYMENTS.clear(); RUNS.clear(); LEDGER.clear(); RATE_LIMIT.clear(); TASK_HOLDS.clear()
+    WALLETS.clear(); PAYMENTS.clear(); RUNS.clear(); LEDGER.clear(); RATE_LIMIT.clear(); TASK_HOLDS.clear(); QUOTES.clear(); TASKS.clear()
     WALLETS[SME_ORG_ID] = {"org_id": SME_ORG_ID, "available_balance_sen": 0, "held_balance_sen": 0}
 
 

@@ -10,12 +10,13 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from . import config, store
 from .seed_cases import REPLIES, public_samples
-from .services import executor, ledger, matcher, pricing
+from .schemas import TaskCreateIn, TaskQuoteIn
+from .services import executor, ledger, matcher, pricing, tasks
 from .services.benchmark import run_benchmark
 from .services.ssrf_client import WebhookError, resolve_and_validate
 
@@ -453,3 +454,15 @@ async def reset_demo():
 @app.get("/v1/validate-ssm")
 async def ssm(value: str):
     return {"valid": validate_ssm(value)}
+
+
+# ----------------------------------------------------------------------------- form-first tasks (form-first design §8)
+@app.exception_handler(tasks.TaskError)
+async def _task_error(_: Request, e: tasks.TaskError) -> JSONResponse:
+    return JSONResponse(status_code=e.status, content={"detail": e.detail, **e.extra})
+
+
+@app.post("/v1/tasks/quote")
+async def task_quote(body: TaskQuoteIn):
+    """The job form: profile the items, rank freelancers for this batch and price the task per freelancer."""
+    return tasks.create_quote(store.SME_ORG_ID, body)
