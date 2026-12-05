@@ -19,7 +19,7 @@ function Citations({ list }: { list: { chunk_id: string; excerpt: string }[] }) 
     {open && <p className="mt-2 rounded-lg bg-slate-50 p-2 text-xs text-muted">{list.find((c) => c.chunk_id === open)?.excerpt}</p>}</div>;
 }
 
-function Replies({ o }: { o: any }) {
+export function Replies({ o }: { o: any }) {
   const it = o.extracted_items?.[0];
   return <div className="space-y-3">
     <div className="rounded-2xl rounded-tl-sm bg-emerald-50 p-3 text-sm">{o.suggested_reply}</div>
@@ -30,7 +30,7 @@ function Replies({ o }: { o: any }) {
   </div>;
 }
 
-function Receipt({ o }: { o: any }) {
+export function Receipt({ o }: { o: any }) {
   const c = o.original_currency;
   return <div className="space-y-3">
     <dl className="grid grid-cols-2 gap-2 text-sm"><div className="col-span-2"><dt className="text-xs text-muted">Supplier</dt><dd className="font-semibold">{o.supplier_name}</dd></div>
