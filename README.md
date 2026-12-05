@@ -50,7 +50,7 @@ Data resets on backend restart (or `POST /v1/admin/reset-demo` in development).
 
 ## Demo script (3 minutes)
 
-1. Home → Smart Match with the Manglish prompt → **Continue with the job form** (receipts).
+1. Home → **Start a job**: the job form opens right on the landing page (or use Smart Match with the Manglish prompt → **Continue with the job form**).
 2. **Load sample batch** (7 RMB + 3 MYR receipts), *Balanced* → **See matches & prices for 10 items**.
 3. Matches: DocuScan ★ with *"70% of your receipts are RMB…"*, each card shows **RM min – max · likely**. Swap to the MYR-heavy batch → MyInvois Vision+RAG ★. Tick *data must stay inside kedAI* → the webhook is listed as excluded.
 4. **Portfolio** (evidence drawer) or **Seller profile** → **Demo on your item 1** runs that one freelancer on the SME's own first receipt (PII masking, citations).

@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 const COLS = [
-  { title: "Marketplace", links: [["Explore Agents", "/agents"], ["Categories", "/#categories"], ["Pricing", "/pricing"], ["Smart Match", "/match"]] },
+  { title: "Marketplace", links: [["Explore Agents", "/agents"], ["Pricing", "/pricing"], ["Smart Match", "/match"]] },
   { title: "Creators", links: [["Become a Creator", "/developer"], ["Documentation", "/info/docs"], ["Creator Studio", "/developer"]] },
   { title: "Support", links: [["Help Center", "/info/help"], ["About Us", "/info/about"], ["Terms of Service", "/info/terms"], ["Privacy Policy", "/info/privacy"]] },
 ];

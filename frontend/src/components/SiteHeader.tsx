@@ -12,7 +12,7 @@ const NAV = [
   { href: "/agents", label: "Explore Agents" },
   { href: "/developer", label: "Creator Studio" },
 ];
-const MORE = [{ href: "/#categories", label: "Categories" }, { href: "/pricing", label: "Pricing" }];
+const MORE = [{ href: "/pricing", label: "Pricing" }];
 
 export default function SiteHeader() {
   const { lang, setLang } = useLang();
