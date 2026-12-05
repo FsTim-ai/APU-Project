@@ -62,7 +62,7 @@ export default function Home() {
           <p className="text-sm sm:text-base">{res.message}</p>
           {res.matched ? res.categories.map((c) => (
             <div key={c.slug} className="mt-4">
-              <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold">{lang === "bm" ? c.title_bm : c.title_en}</h3><Link href={`/tasks/${c.slug}`} className="btn-primary">{t("compareScorecards")} →</Link></div>
+              <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold">{lang === "bm" ? c.title_bm : c.title_en}</h3><span className="flex flex-wrap gap-2"><Link href={`/tasks/${c.slug}`} className="btn-ghost">{t("compareScorecards")}</Link><Link href={`/hire?category=${c.slug}`} className="btn-cta">Continue with the job form →</Link></span></div>
               <ul className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
                 {c.services.length === 0 && <li className="text-sm text-muted">No service fits that budget — try a higher budget or pay-per-use.</li>}
                 {c.services.map((s, i) => (

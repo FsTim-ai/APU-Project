@@ -29,7 +29,8 @@ export function Hero() {
             Discover specialized AI agents built to handle real tasks, automate workflows, and help you get more done.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <Link href="/agents" className="btn min-h-12 bg-white px-6 text-base text-ink hover:bg-slate-100">Explore AI Agents <Icon name="arrow" size={18} /></Link>
+            <Link href="/hire" className="btn min-h-12 bg-accent px-6 text-base text-cream-50 hover:bg-accent-hover">Hire an AI for a job <Icon name="arrow" size={18} /></Link>
+            <Link href="/agents" className="btn min-h-12 border border-white/25 bg-white/5 px-6 text-base text-white hover:bg-white/10">Explore AI Agents</Link>
             <Link href="/developer" className="btn min-h-12 border border-white/25 bg-white/5 px-6 text-base text-white hover:bg-white/10">Build Your Own Agent</Link>
           </div>
           <dl className="mt-10 grid max-w-md grid-cols-3 gap-4 text-sm">
