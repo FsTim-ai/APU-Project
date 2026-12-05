@@ -1,9 +1,9 @@
-# Product Requirements Document (PRD): KedaiAI
+# Product Requirements Document (PRD): kedAI
 
-> **Tagline:** *KedaiAI — AI services for Malaysian SMEs, tested before you trust them.*  
+> **Tagline:** *kedAI — AI services for Malaysian SMEs, tested before you trust them.*  
 > **Track:** SMEs & Cross-Border Commerce  
 > **Target Scope:** Hackathon / Competition MVP (Live 7-Step End-to-End Working Demo with Simulated Malaysian Checkout)  
-> **Core Value Loop:** `Developer builds AI → KedaiAI benchmarks on Malaysian data → SME compares & rents → Developer earns RM income`  
+> **Core Value Loop:** `Developer builds AI → kedAI benchmarks on Malaysian data → SME compares & rents → Developer earns RM income`  
 > *(Developer membuat AI → UMKM menyewa → Developer mendapat penghasilan)*
 
 ---
@@ -20,18 +20,18 @@ Malaysia's >1.1 million Micro, Small, and Medium Enterprises (MSMEs / UMKM) — 
 2. **The Local Developer Distribution Gap (Supply Side):**
    - Malaysian and regional indie AI developers, student builders, and boutique agencies can build sharp, domain-tuned AI workflows (using custom prompts, RAG, vision OCR, and fine-tuned APIs), but lack a **trusted B2B sales channel** to reach traditional SMEs who distrust unverified software vendors.
 
-### 1.2 The KedaiAI Solution
-**KedaiAI** is a curated, benchmark-verified **AI Service Marketplace for Malaysian SMEs**. Instead of selling raw prompts or opaque chatbots, KedaiAI tests every developer-submitted AI service against **standardized Malaysian & cross-border test datasets** before issuing a **Verified Scorecard**.
+### 1.2 The kedAI Solution
+**kedAI** is a curated, benchmark-verified **AI Service Marketplace for Malaysian SMEs**. Instead of selling raw prompts or opaque chatbots, kedAI tests every developer-submitted AI service against **standardized Malaysian & cross-border test datasets** before issuing a **Verified Scorecard**.
 
-1. **Smart Matching (Multilingual Intent Router):** An SME owner describes their business pain in BM, English, Chinese, or Manglish (e.g., *"Saya jual barang dapur import dari China dekat Shopee & WhatsApp, customer chat BM campur Cina, resit supplier pula dalam RMB, bajet RM50 sebulan"*), and KedaiAI recommends the exact task category and best-fit verified services for their language, privacy needs, and RM budget.
-2. **Verified Scorecards (4-Pillar Trust Matrix):** Every listed service displays measured scores from KedaiAI's hidden Malaysian benchmark suite across **Quality (Accuracy & Language Breakdown)**, **Sources (RAG Citation Faithfulness)**, **Privacy (PDPA 2010/2024 Enforcement Tiers)**, and **Transparent RM Pricing**.
+1. **Smart Matching (Multilingual Intent Router):** An SME owner describes their business pain in BM, English, Chinese, or Manglish (e.g., *"Saya jual barang dapur import dari China dekat Shopee & WhatsApp, customer chat BM campur Cina, resit supplier pula dalam RMB, bajet RM50 sebulan"*), and kedAI recommends the exact task category and best-fit verified services for their language, privacy needs, and RM budget.
+2. **Verified Scorecards (4-Pillar Trust Matrix):** Every listed service displays measured scores from kedAI's hidden Malaysian benchmark suite across **Quality (Accuracy & Language Breakdown)**, **Sources (RAG Citation Faithfulness)**, **Privacy (PDPA 2010/2024 Enforcement Tiers)**, and **Transparent RM Pricing**.
 3. **Side-by-Side Live Sandbox & Risk-Free Rental:** SMEs compare 2–3 competing AI services side-by-side on real Malaysian sample data (or their own test snippet) before renting per-use or monthly in **MYR**, while developers earn recurring revenue from every successful run.
 
 ---
 
 ## 2. Target Personas
 
-| Persona | Profile & Context | Core Jobs-to-be-Done (JTBD) | Pain Points Solved by KedaiAI |
+| Persona | Profile & Context | Core Jobs-to-be-Done (JTBD) | Pain Points Solved by kedAI |
 | :--- | :--- | :--- | :--- |
 | **1. Puan Aisyah** *(Local & Cross-Border Retail SME Owner)* | Runs a 7-person homeware & packaged food SME in Petaling Jaya selling on WhatsApp, Shopee MY, and Shopee SG; sources stock from Guangzhou & Johor suppliers. | Reply fast to BM/English/Mandarin/Manglish buyer chats; turn messy WhatsApp orders into structured order rows; digitize MYR/RMB/SGD supplier receipts for LHDN MyInvois preparation. | Avoids USD tools that fail on Manglish; compares side-by-side results in 30 seconds; pays predictably in RM without risking customer phone/IC leaks. |
 | **2. Mr. Tan** *(SME Accounting & Ops Manager)* | Manages bookkeeping and vendor compliance for 12 Malaysian trading SMEs transitioning to LHDN MyInvois e-invoicing. | Extract line items, TIN/SSM numbers, SST, and LHDN classification codes accurately from crumpled thermal receipts and PDF invoices with verifiable code citations. | Sees measured extraction accuracy (`Tier A · 92% on 20 Malaysian receipts`) and exact LHDN code-table source citations before renting for his team. |
@@ -41,7 +41,7 @@ Malaysia's >1.1 million Micro, Small, and Medium Enterprises (MSMEs / UMKM) — 
 
 ## 3. Canonical 7-Step User Journey (Golden Hackathon Flow)
 
-KedaiAI implements the exact 7-step buyer journey from discovery to simulated checkout, augmented by **Smart Matching** at entry and live **Developer Earnings** settlement at exit:
+kedAI implements the exact 7-step buyer journey from discovery to simulated checkout, augmented by **Smart Matching** at entry and live **Developer Earnings** settlement at exit:
 
 ```
 [Step 1] User memilih tugas (Select Task via Smart Matching or Category Tiles)
@@ -102,7 +102,7 @@ To guarantee a sharp, measurable hackathon demo aligned with the **SMEs & Cross-
   2. A **structured Order & Intent JSON** (items, SKU match, revised quantities, delivery state/country, currency, urgency flag) ready for spreadsheet/ERP export.
 * **Seeded Competing Services (3):**
   1. **`PasarChat Pro MY-SG` (Platform-Hosted + Store FAQ RAG · Tier A · `91%` on 20 cases · `RM 0.15/run` or `RM 39/mo`):** Excels at Manglish quantity corrections (*"eh cancel yang merah, tukar biru 2 set"*), Mandarin slang, SG cross-border postage rules cited from merchant policy RAG, and Platform-Enforced Zero Data Retention.
-  2. **` WarungBot Webhook v2` (External Developer Webhook · Tier A/B · `86%` on 20 cases · `RM 0.12/run` or `RM 29/mo`):** Live third-party Python webhook hosted externally; fast and cheap, carries `Self-Declared` privacy badge (triggering KedaiAI's automatic phone/MyKad PII masking option).
+  2. **` WarungBot Webhook v2` (External Developer Webhook · Tier A/B · `86%` on 20 cases · `RM 0.12/run` or `RM 29/mo`):** Live third-party Python webhook hosted externally; fast and cheap, carries `Self-Declared` privacy badge (triggering kedAI's automatic phone/MyKad PII masking option).
   3. **`QuickReply Basic` (Platform-Hosted Uncited Baseline · Tier C · `62%` on 20 cases · `RM 0.05/run`):** Naive single-prompt wrapper without merchant policy RAG; misinterprets Manglish negations and guesses cross-border shipping fees without citations — visually proving why cheap untested AI costs SMEs money.
 * **Benchmark Dataset (`n = 20` hidden + `3` public samples):** 20 realistic Malaysian & MY–SG cross-border customer messages (5 Manglish code-switched, 5 Bahasa Melayu, 5 Malaysian Mandarin/mixed English, 5 noisy multi-turn order modifications/refund queries).
 
@@ -122,7 +122,7 @@ To guarantee a sharp, measurable hackathon demo aligned with the **SMEs & Cross-
 
 ## 5. The Trust Moat: How "Tested Before You Trust Them" Works
 
-Hackathon judges will immediately ask: *"Are these scorecards hardcoded numbers, or does your platform actually verify AI tools?"* KedaiAI makes verification **real, repeatable, and tamper-evident**:
+Hackathon judges will immediately ask: *"Are these scorecards hardcoded numbers, or does your platform actually verify AI tools?"* kedAI makes verification **real, repeatable, and tamper-evident**:
 
 ### 5.1 Four-Pillar Verified Scorecard
 1. **Quality (Measured Accuracy, Language Support & Speed):**
@@ -136,7 +136,7 @@ Hackathon judges will immediately ask: *"Are these scorecards hardcoded numbers,
    - Badges distinguish **`Verified Official Corpus (RAG Cited)`** (e.g., LHDN MyInvois Classification Code Table v1.1), **`Merchant Knowledge Base (RAG Cited)`**, and **`Uncited Generative Model`**.
 3. **Privacy (PDPA 2010 & 2024 Amendment Transparency):**
    - Never conflates hosted guarantees with unverified third-party endpoints. Every service displays two honest layers:
-     - **Enforcement Mode:** **`Platform-Enforced`** (Platform-Hosted config where KedaiAI controls database storage and logs) vs. **`Self-Declared (Developer Attested)`** (External Webhook where payload leaves KedaiAI).
+     - **Enforcement Mode:** **`Platform-Enforced`** (Platform-Hosted config where kedAI controls database storage and logs) vs. **`Self-Declared (Developer Attested)`** (External Webhook where payload leaves kedAI).
      - **3-Part Residency & Retention Disclosure:** *(a) App & DB Storage Region (`Singapore ap-southeast-1`)*, *(b) AI Inference Provider & Region*, and *(c) Model Provider Zero-Data-Retention / No-Training Policy*.
    - **Built-in PII Shield:** For `Self-Declared` external webhooks, SMEs can toggle **Automatic Malaysian PII Masking** (redacting 12-digit MyKad IC numbers `XXXXXX-XX-XXXX` and `+60` phone numbers before dispatch, restoring placeholders on return).
 4. **Pricing (Predictable MYR Without Token Jargon):**
@@ -144,23 +144,23 @@ Hackathon judges will immediately ask: *"Are these scorecards hardcoded numbers,
 
 ### 5.2 Immutable Version Pinning & Live Badge Reset
 - Every published AI service configuration (prompt + model + RAG doc hashes, or external webhook URL + schema version) generates a SHA-256 `config_hash` stored on an immutable `service_version`.
-- If a developer edits their prompt or swaps their webhook URL, KedaiAI automatically flips the badge from **`Verified`** to **`Unverified — Re-test Required`** until the automated benchmark suite completes on the new version.
+- If a developer edits their prompt or swaps their webhook URL, kedAI automatically flips the badge from **`Verified`** to **`Unverified — Re-test Required`** until the automated benchmark suite completes on the new version.
 
 ---
 
 ## 6. Hybrid Developer Supply & Business Model
 
 ### 6.1 Dual Developer Onboarding Paths ("Developer membuat AI")
-1. **Path A — Platform-Hosted Config (5-Minute Onboarding):** Developer defines system prompt, selects model via KedaiAI's LLM/Vision Gateway, uploads optional Markdown/CSV knowledge sources (indexed into `pgvector`), and binds to the category's structured output schema.
-2. **Path B — External Webhook API (Bring-Your-Own Stack):** Developer hosts their own custom Python/Node/agent backend anywhere and registers an HTTPS endpoint implementing KedaiAI's signed `POST /execute` contract (verified via HMAC-SHA256 signature and live connection test).
+1. **Path A — Platform-Hosted Config (5-Minute Onboarding):** Developer defines system prompt, selects model via kedAI's LLM/Vision Gateway, uploads optional Markdown/CSV knowledge sources (indexed into `pgvector`), and binds to the category's structured output schema.
+2. **Path B — External Webhook API (Bring-Your-Own Stack):** Developer hosts their own custom Python/Node/agent backend anywhere and registers an HTTPS endpoint implementing kedAI's signed `POST /execute` contract (verified via HMAC-SHA256 signature and live connection test).
 
 ### 6.2 Revenue & Unit Economics ("Developer mendapat penghasilan")
- KedaiAI monetizes through **two transparent revenue streams**, tracked in an auditable double-entry ledger denominated in integer **`sen`** (`RM 1.00 = 100 sen`):
+ kedAI monetizes through **two transparent revenue streams**, tracked in an auditable double-entry ledger denominated in integer **`sen`** (`RM 1.00 = 100 sen`):
 
 | Revenue Stream | Pricing Structure | Platform vs. Developer Split | Why It Works Economically |
 | :--- | :--- | :--- | :--- |
-| **1. Developer Verification Fee** | **`RM 50.00`** per major service verification run *(simulated in MVP; includes 1 free sandbox check)* | **100% KedaiAI** (covers multi-case LLM-judge & vision benchmark compute costs + prevents spam submissions) | Aligns incentives: serious developers pay a modest fee to earn the high-converting **Verified Scorecard**, funding benchmark compute. |
-| **2. SME Rental & Usage Commission** *(Per-Run Wallet or Monthly Org Quota)* | SMEs pay `RM 0.10 – RM 0.50 / run` or `RM 29 – RM 59 / org / month` (with run quota) | **Platform-Hosted AI:** KedaiAI deducts metered inference cost + **20% commission**; Developer earns ~65–75% net.<br>**External Webhook AI:** KedaiAI takes **15% commission**; Developer keeps **85% net** (developer pays own compute). | Protects platform gross margins on hosted GPU/token usage while rewarding external webhook developers with an 85% payout share. |
+| **1. Developer Verification Fee** | **`RM 50.00`** per major service verification run *(simulated in MVP; includes 1 free sandbox check)* | **100% kedAI** (covers multi-case LLM-judge & vision benchmark compute costs + prevents spam submissions) | Aligns incentives: serious developers pay a modest fee to earn the high-converting **Verified Scorecard**, funding benchmark compute. |
+| **2. SME Rental & Usage Commission** *(Per-Run Wallet or Monthly Org Quota)* | SMEs pay `RM 0.10 – RM 0.50 / run` or `RM 29 – RM 59 / org / month` (with run quota) | **Platform-Hosted AI:** kedAI deducts metered inference cost + **20% commission**; Developer earns ~65–75% net.<br>**External Webhook AI:** kedAI takes **15% commission**; Developer keeps **85% net** (developer pays own compute). | Protects platform gross margins on hosted GPU/token usage while rewarding external webhook developers with an 85% payout share. |
 
 ---
 
@@ -180,7 +180,7 @@ Hackathon judges will immediately ask: *"Are these scorecards hardcoded numbers,
 
 1. **0:00–0:35 — Smart Matching in Manglish (Step 1):**
    - Paste a real Malaysian SME pain prompt: *"Kedai saya dekat JB jual sparepart pergi SG juga, customer WhatsApp BM campur Mandarin, resit supplier pula bersepah nak sedia MyInvois. Bajet bawah RM60 sebulan."*
-   - KedaiAI Smart Matching instantly highlights **Multilingual Customer Replies** and **MyInvois Receipt Extraction**, filtering services under `RM 60/mo`.
+   - kedAI Smart Matching instantly highlights **Multilingual Customer Replies** and **MyInvois Receipt Extraction**, filtering services under `RM 60/mo`.
 2. **0:35–1:15 — Verified Scorecards & Seller Trust (Steps 2 & 3):**
    - Open **Invoice & Receipt Extraction**. Point out the 3 competing services (`93% Tier A` vs `84% Tier B Webhook` vs `58% Tier C Uncited`), hover the **Scorecard Evidence Drawer** (`20 Malaysian receipts tested`), highlight **`Platform-Enforced` vs `Self-Declared` PDPA badges**, and click into Arif's **SSM-Verified Seller Profile**.
 3. **1:15–2:05 — Side-by-Side Live Sandbox on Malaysian Receipt / Manglish Chat (Steps 4, 5 & 6):**

@@ -1,6 +1,6 @@
-# Technical & UI/UX System Design: KedaiAI
+# Technical & UI/UX System Design: kedAI
 
-> **Project:** KedaiAI — AI Services for Malaysian SMEs, Tested Before You Trust Them  
+> **Project:** kedAI — AI Services for Malaysian SMEs, Tested Before You Trust Them  
 > **Frontend:** Next.js 15 (App Router) + TypeScript + Tailwind CSS v4 + shadcn/ui on **Vercel (`sin1` Singapore)**  
 > **Backend:** FastAPI (Python 3.12, Async + Pydantic v2 + SQLAlchemy 2.0 `asyncpg`) on **Render (`singapore`)**  
 > **Data & Auth:** Supabase (`ap-southeast-1` Singapore) — PostgreSQL 16 + `pgvector` + Supabase Auth + Signed Storage  
@@ -100,7 +100,7 @@ sequenceDiagram
         FA->>FA: Mask MyKad IC & +60/+65 phones -> [PHONE_REDACTED_1]
         FA-->>NX: SSE [service: B, stage: redacting_pii_and_calling_webhook]
         FA->>FA: Resolve DNS once, block private CIDR (SSRF guard), sign HMAC-SHA256
-        FA->>WH: POST /execute (X-KedaiAI-Signature, 20s timeout)
+        FA->>WH: POST /execute (X-kedAI-Signature, 20s timeout)
         WH-->>FA: { status: "ok", output: {...}, sources: [] }
         FA->>FA: Validate Pydantic schema & restore masked tokens in memory
         FA-->>NX: SSE [service: B, stage: completed, latency_ms: 1890, output]
@@ -315,7 +315,7 @@ CREATE TABLE execution_runs (
 CREATE TABLE ledger_entries (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tx_group_id UUID NOT NULL,                         -- Groups balanced debit + credit legs
-    account_owner_org_id UUID REFERENCES organizations(id), -- NULL = KedaiAI Platform Revenue / Escrow Account
+    account_owner_org_id UUID REFERENCES organizations(id), -- NULL = kedAI Platform Revenue / Escrow Account
     account_type TEXT NOT NULL
         CHECK (account_type IN ('SME_WALLET', 'SME_HOLD_ESCROW', 'DEV_PAYABLE', 'PLATFORM_COMMISSION', 'PLATFORM_INFERENCE_RECOVERY', 'PLATFORM_VERIFICATION_FEE')),
     direction TEXT NOT NULL CHECK (direction IN ('DEBIT', 'CREDIT')),
@@ -405,9 +405,9 @@ Developers choosing **Path B (Bring-Your-Own Backend)** implement a single HTTPS
 * **Outbound Request (`FastAPI → Developer Endpoint`):**
   * **Headers:**
     * `Content-Type: application/json`
-    * `X-KedaiAI-Run-Id: <uuid>`
-    * `X-KedaiAI-Timestamp: <unix_epoch_seconds>`
-    * `X-KedaiAI-Signature: sha256=<hex(HMAC_SHA256(webhook_secret, f"{timestamp}.{raw_body}"))>`
+    * `X-kedAI-Run-Id: <uuid>`
+    * `X-kedAI-Timestamp: <unix_epoch_seconds>`
+    * `X-kedAI-Signature: sha256=<hex(HMAC_SHA256(webhook_secret, f"{timestamp}.{raw_body}"))>`
   * **JSON Body:**
     ```json
     {
@@ -445,7 +445,7 @@ Developers choosing **Path B (Bring-Your-Own Backend)** implement a single HTTPS
 ## 5. UI/UX Design System & Screen Architecture (`ui-ux-pro-max`)
 
 ### 5.1 Visual Identity & Design Tokens
-Traditional Malaysian SME owners equate dark neon "AI hacker" UIs with risky, experimental tools. Following our verified `ui-ux-pro-max` B2B Fintech specification, KedaiAI uses a **High-Trust Light-Mode-First** visual system inspired by trusted regional financial & commerce portals.
+Traditional Malaysian SME owners equate dark neon "AI hacker" UIs with risky, experimental tools. Following our verified `ui-ux-pro-max` B2B Fintech specification, kedAI uses a **High-Trust Light-Mode-First** visual system inspired by trusted regional financial & commerce portals.
 
 * **Typography:** **`Plus Jakarta Sans`** (`300, 400, 500, 600, 700`) for UI & headings; **`JetBrains Mono`** (or `tabular-nums` utility) strictly for `RM` pricing, scorecard percentages, latency timers, and raw JSON toggle.
 * **Verified Color Tokens (WCAG 2.1 AA `≥ 4.5:1` Contrast):**
@@ -470,7 +470,7 @@ Every buyer screen renders a compact horizontal **Step Progress Rail** (`1. Pili
 #### Screen A: Step 1 — Smart Matching + Task Categories (`/`)
 ```
 +-----------------------------------------------------------------------------------+
-| KedaiAI  [Tested AI for Malaysian SMEs]              [EN | BM]  [Developer Studio]|
+| kedAI  [Tested AI for Malaysian SMEs]              [EN | BM]  [Developer Studio]|
 +-----------------------------------------------------------------------------------+
 |  HERO: AI Services for Malaysian SMEs — Tested on Malaysian Data Before You Rent  |
 |  +-----------------------------------------------------------------------------+  |
@@ -542,12 +542,12 @@ Every buyer screen renders a compact horizontal **Step Progress Rail** (`1. Pili
 | Choose Plan:                                                          |
 |  (o) Monthly Organisation Plan — RM 59.00 / month (300 team runs)     |
 |  ( ) Pay-Per-Use Wallet Top-Up — RM 15.00 credit (RM 0.35 / valid run)|
-|      *Protected by KedaiAI: RM 0.00 charged if a run times out/fails. |
+|      *Protected by kedAI: RM 0.00 charged if a run times out/fails. |
 |                                                                       |
 | Payment Method (Simulated MYR):                                       |
 |  [DuitNow QR]   [FPX Online Banking (Text List)]   [GrabPay]   [Card] |
 |                                                                       |
-| Breakdown: Developer Payout (75%): RM 44.25 | KedaiAI + Compute: 14.75|
+| Breakdown: Developer Payout (75%): RM 44.25 | kedAI + Compute: 14.75|
 |                             [Cancel]   [Simulate Instant Payment ->]  |
 +-----------------------------------------------------------------------+
 ```
@@ -587,7 +587,7 @@ kedai-ai-malaysia/
 │   │   └── routers/               # /v1/match, /v1/sandbox, /v1/checkout, /v1/developer
 │   └── requirements.txt
 ├── demo-webhook-seller/           # Standalone FastAPI micro-app playing 3rd-party seller
-│   └── main.py                    # Verifies X-KedaiAI-Signature & processes sample requests
+│   └── main.py                    # Verifies X-kedAI-Signature & processes sample requests
 └── seed/
     ├── lhdn_myinvois_codes.md     # Official LHDN Classification (001-045) & Tax Code RAG corpus
     ├── merchant_shipping_faq.md   # MY-SG cross-border merchant policy RAG corpus
