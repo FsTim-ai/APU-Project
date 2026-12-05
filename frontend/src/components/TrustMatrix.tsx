@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { PrivacyBadge, SellerBadge, SourceBadge, TierBadge } from "./Badges";
-import { ms, rm, LANG_LABEL } from "@/lib/format";
+import { ms, LANG_LABEL, perItem } from "@/lib/format";
 import type { Service } from "@/lib/api";
 import { useLang } from "@/lib/i18n";
 
@@ -21,8 +21,8 @@ const Langs = ({ s }: { s: Service }) => {
 };
 
 function Price({ s }: { s: Service }) {
-  return <div className="num text-sm"><div className="font-semibold">{rm(s.price_per_run_sen)}<span className="text-muted">/run</span></div>
-    {s.monthly_plan_price_sen ? <div className="text-muted">{rm(s.monthly_plan_price_sen, 0)}/mo · {s.monthly_plan_quota} runs</div> : <div className="text-muted">Pay-per-use only</div>}</div>;
+  return <div className="num text-sm"><div className="font-semibold">{perItem(s.item_likely_sen)}</div>
+    <div className="text-muted">likely · charged per task by tokens used</div></div>;
 }
 
 export default function TrustMatrix({ services, selected, onToggle, onEvidence }: Props) {

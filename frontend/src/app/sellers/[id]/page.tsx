@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import StepRail from "@/components/StepRail";
 import { SellerBadge, TierBadge } from "@/components/Badges";
 import { api, type Service } from "@/lib/api";
-import { ms, rm } from "@/lib/format";
+import { ms, perItem, rm } from "@/lib/format";
 import { useLang } from "@/lib/i18n";
 
 type Seller = { id: string; name: string; bio: string; badge: string; ssm_number: string | null; services: Service[]; success_rate_30d: number; p95_latency_ms: number | null;
@@ -22,7 +22,7 @@ export default function SellerPage() {
   if (!s) return <div className="card h-64 animate-pulse bg-slate-100" />;
   return (
     <>
-      <StepRail current={3} />
+      <StepRail current={2} />
       <button onClick={() => history.back()} className="mb-2 inline-flex min-h-11 items-center text-sm text-primary">‹ {t("back")}</button>
       <div className="card p-4 sm:p-6">
         <div className="flex flex-wrap items-center gap-3"><div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-soft text-xl font-bold text-primary" aria-hidden="true">{s.name[0]}</div>
@@ -38,7 +38,7 @@ export default function SellerPage() {
       <ul className="grid gap-3 md:grid-cols-2">{s.services.map((sv) => (
         <li key={sv.slug} className="card p-4"><div className="flex items-start justify-between gap-2"><div><h3 className="font-semibold">{sv.name}</h3><p className="text-xs text-muted">{sv.tagline}</p></div>
           {sv.verified_version && <TierBadge tier={sv.verified_version.tier} score={sv.verified_version.scorecard?.composite_score} />}</div>
-          <div className="num mt-2 text-sm text-muted">{rm(sv.price_per_run_sen)}/run{sv.monthly_plan_price_sen ? ` · ${rm(sv.monthly_plan_price_sen, 0)}/mo` : ""}</div>
+          <div className="num mt-2 text-sm text-muted">{perItem(sv.item_likely_sen)} · charged per task</div>
           <Link href={`/tasks/${sv.category}`} className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-primary">Compare in category ›</Link></li>))}</ul>
       <h2 className="mb-2 mt-6 font-bold">Version history</h2>
       <div className="card overflow-x-auto"><table className="w-full min-w-[32rem] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-muted"><tr><th className="p-3">Service</th><th className="p-3">Version</th><th className="p-3">Status</th><th className="p-3">Hash</th></tr></thead>

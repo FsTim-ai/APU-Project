@@ -68,31 +68,31 @@ CATEGORIES = {
 
 # profile: high / mid / low  (see services/mock_ai.py)
 # rate = SME price per 1K tokens in sen (FastOCR 8: still cheapest, but a 52%-accurate tool must not tie the leader); strengths = quality level per data segment ("*" = default).
-# price = fixed SME price per job in sen (LEGACY until Task 12). base_in/out = each freelancer's true token profile,
+# base_in/out = each freelancer's true token profile,
 # used for simulated metering; webhooks have one too (their AI cost is theirs, so pricing.meter still charges 0).
 _SERVICE_SEEDS = [
     dict(slug="pasarchat-pro", name="PasarChat Pro MY-SG", tagline="Manglish-native replies with store-policy citations.",
-         seller="org-lembah", category=REPLIES, mode="HOSTED", profile="high", price=15, model="opus-5.5", base_in=2800, base_out=500,
+         seller="org-lembah", category=REPLIES, mode="HOSTED", profile="high", model="opus-5.5", base_in=2800, base_out=500,
          rate=5, strengths={"*": "high"},
          source_badge="MERCHANT_RAG", zdr=True, region="Global (Zero-Retention API)"),
     dict(slug="warungbot-webhook-v2", name="WarungBot Webhook v2", tagline="Fast, cheap third-party Python webhook.",
-         seller="org-arif", category=REPLIES, mode="WEBHOOK", profile="mid", price=12, model=None, base_in=1800, base_out=400,
+         seller="org-arif", category=REPLIES, mode="WEBHOOK", profile="mid", model=None, base_in=1800, base_out=400,
          rate=5, strengths={"BM": "high", "MANGLISH": "high", "EN": "mid", "ZH": "low"},
          source_badge="UNCITED", zdr=False, region="Seller infrastructure (self-declared)"),
     dict(slug="quickreply-basic", name="QuickReply Basic", tagline="Single-prompt wrapper, no knowledge base.",
-         seller="org-basicbot", category=REPLIES, mode="HOSTED", profile="low", price=5, model="haiku-5.5", base_in=800, base_out=200,
+         seller="org-basicbot", category=REPLIES, mode="HOSTED", profile="low", model="haiku-5.5", base_in=800, base_out=200,
          rate=5, strengths={"*": "low"},
          source_badge="UNCITED", zdr=True, region="Global (Zero-Retention API)"),
     dict(slug="myinvois-vision-rag", name="MyInvois Vision+RAG Extractor", tagline="Vision extraction + LHDN code RAG with citations.",
-         seller="org-arif", category=RECEIPTS, mode="HOSTED", profile="high", price=35, model="opus-5.5", base_in=4800, base_out=1000,
+         seller="org-arif", category=RECEIPTS, mode="HOSTED", profile="high", model="opus-5.5", base_in=4800, base_out=1000,
          rate=6, strengths={"*": "high"},
          source_badge="OFFICIAL_RAG", zdr=True, region="Global (Zero-Retention API)"),
     dict(slug="docuscan-cross-border", name="DocuScan Cross-Border API", tagline="Strong on bilingual CN/EN & SG supplier invoices.",
-         seller="org-cyberai", category=RECEIPTS, mode="WEBHOOK", profile="mid", price=25, model=None, base_in=3000, base_out=700,
+         seller="org-cyberai", category=RECEIPTS, mode="WEBHOOK", profile="mid", model=None, base_in=3000, base_out=700,
          rate=5, strengths={"CNY": "high", "SGD": "high", "MYR": "low"},
          source_badge="UNCITED", zdr=False, region="Seller VPC, Singapore (self-declared)"),
     dict(slug="fastocr-lite", name="FastOCR Lite", tagline="Text-only OCR baseline. Cheapest option.",
-         seller="org-basicbot", category=RECEIPTS, mode="HOSTED", profile="low", price=10, model="haiku-5.5", base_in=1500, base_out=400,
+         seller="org-basicbot", category=RECEIPTS, mode="HOSTED", profile="low", model="haiku-5.5", base_in=1500, base_out=400,
          rate=8, strengths={"*": "low"},
          source_badge="UNCITED", zdr=True, region="Global (Zero-Retention API)"),
 ]
@@ -155,7 +155,7 @@ def reset_services() -> None:
     for s in _SERVICE_SEEDS:
         svc = {
             "slug": s["slug"], "name": s["name"], "tagline": s["tagline"], "seller_org_id": s["seller"], "category": s["category"],
-            "execution_mode": s["mode"], "profile": s["profile"], "strengths": s["strengths"], "rate_sen_per_1k": s["rate"], "price_per_job_sen": s["price"], "job_unit": JOB_UNIT[s["category"]],
+            "execution_mode": s["mode"], "profile": s["profile"], "strengths": s["strengths"], "rate_sen_per_1k": s["rate"], "job_unit": JOB_UNIT[s["category"]],
             "model_alias": s["model"], "base_input_tokens": s["base_in"], "base_output_tokens": s["base_out"],
             "source_badge": s["source_badge"], "_zdr": s["zdr"], "_region": s["region"],
             "webhook_url": config.DEMO_WEBHOOK_URL if s["mode"] == "WEBHOOK" else None,
@@ -189,7 +189,6 @@ def record_baseline(category_slug: str, result: dict) -> dict:
 # ---- money state ---------------------------------------------------------------------
 WALLETS: dict[str, dict] = {}
 PAYMENTS: dict[str, dict] = {}       # keyed by idempotency key
-RUNS: list[dict] = []
 LEDGER: list[dict] = []
 RATE_LIMIT: dict[str, list[float]] = {}
 QUOTES: dict[str, dict] = {}       # quote_id -> stored quote (form-first design §8)
@@ -198,7 +197,7 @@ TASK_HOLDS: dict[str, int] = {}    # task_id -> sen currently held in escrow for
 
 
 def reset_money() -> None:
-    WALLETS.clear(); PAYMENTS.clear(); RUNS.clear(); LEDGER.clear(); RATE_LIMIT.clear(); TASK_HOLDS.clear(); QUOTES.clear(); TASKS.clear()
+    WALLETS.clear(); PAYMENTS.clear(); LEDGER.clear(); RATE_LIMIT.clear(); TASK_HOLDS.clear(); QUOTES.clear(); TASKS.clear()
     WALLETS[SME_ORG_ID] = {"org_id": SME_ORG_ID, "available_balance_sen": 0, "held_balance_sen": 0}
 
 

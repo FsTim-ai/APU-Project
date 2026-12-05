@@ -1,4 +1,4 @@
-"""Double-entry integer-`sen` ledger with hold / capture / release (FR-L, FR-7.4).
+"""Double-entry integer-`sen` ledger: wallet top-ups and per-task hold / settle (FR-L, FR-7.4).
 
 Every public function appends balanced DEBIT/CREDIT legs; existing rows are never mutated.
 """
@@ -52,54 +52,13 @@ def simulate_payment(org_id: str, key: str, purpose: str, method: str, amount_se
 
 # ---------------------------------------------------------------- paid-run lifecycle
 def split(service: dict, gross: int, inference_cost_sen: int) -> dict[str, int]:
-    """Split a fixed job price into kedAI commission, metered AI cost (hosted only) and developer net."""
+    """Split a task charge into kedAI commission, metered AI cost (hosted only) and developer net."""
     if service["execution_mode"] == "WEBHOOK":
         fee = gross * config.PLATFORM_FEE_WEBHOOK_BPS // 10_000
         return {"platform_fee": fee, "inference": 0, "developer_net": gross - fee}
     fee = gross * config.PLATFORM_FEE_HOSTED_BPS // 10_000
     inference = min(inference_cost_sen, gross - fee)
     return {"platform_fee": fee, "inference": inference, "developer_net": gross - fee - inference}
-
-
-def authorize(org_id: str, service: dict, run_id: str) -> dict:
-    """Hold the fixed job price from the wallet. Raises InsufficientFunds."""
-    with store.LOCK:
-        price = service["price_per_job_sen"]
-        w = store.WALLETS.get(org_id)
-        if not w or w["available_balance_sen"] < price:
-            raise InsufficientFunds(f"Wallet balance is below this job's price (RM {price / 100:.2f}). Top up your wallet to continue.")
-        w["available_balance_sen"] -= price
-        w["held_balance_sen"] += price
-        tx = str(uuid.uuid4())
-        _entry(tx, org_id, "SME_WALLET", "DEBIT", price, "Hold for job", run_id=run_id)
-        _entry(tx, org_id, "SME_HOLD_ESCROW", "CREDIT", price, "Hold for job", run_id=run_id)
-        return {"mode": "WALLET_HOLD", "hold_sen": price, "gross": price}
-
-
-def capture(org_id: str, service: dict, run_id: str, hold: dict, inference_cost_sen: int) -> dict:
-    with store.LOCK:
-        gross = hold["gross"]
-        parts = split(service, gross, inference_cost_sen)
-        tx = str(uuid.uuid4())
-        seller = service["seller_org_id"]
-        store.WALLETS[org_id]["held_balance_sen"] -= hold["hold_sen"]
-        _entry(tx, org_id, "SME_HOLD_ESCROW", "DEBIT", gross, "Capture valid job", run_id=run_id, seller_id=seller)
-        if parts["developer_net"] > 0:
-            _entry(tx, seller, "DEV_PAYABLE", "CREDIT", parts["developer_net"], "Developer net payout", run_id=run_id, seller_id=seller)
-        if parts["platform_fee"] > 0:
-            _entry(tx, None, "PLATFORM_COMMISSION", "CREDIT", parts["platform_fee"], "Platform commission", run_id=run_id, seller_id=seller)
-        if parts["inference"] > 0:
-            _entry(tx, None, "PLATFORM_INFERENCE_RECOVERY", "CREDIT", parts["inference"], "Metered AI cost (hosted)", run_id=run_id, seller_id=seller)
-        return {"gross_sen": gross, **parts}
-
-
-def release(org_id: str, run_id: str, hold: dict) -> None:
-    with store.LOCK:
-        w = store.WALLETS[org_id]
-        w["held_balance_sen"] -= hold["hold_sen"]; w["available_balance_sen"] += hold["hold_sen"]
-        tx = str(uuid.uuid4())
-        _entry(tx, org_id, "SME_HOLD_ESCROW", "DEBIT", hold["hold_sen"], "Release hold (job failed) — RM 0.00 charged", run_id=run_id)
-        _entry(tx, org_id, "SME_WALLET", "CREDIT", hold["hold_sen"], "Release hold (job failed) — RM 0.00 charged", run_id=run_id)
 
 
 # ---------------------------------------------------------------- per-task lifecycle (hold max, charge actual)

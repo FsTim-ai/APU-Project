@@ -142,13 +142,13 @@ export type Version = {
 };
 export type Service = {
   slug: string; name: string; tagline: string; category: string; execution_mode: "HOSTED" | "WEBHOOK";
-  price_per_run_sen: number; monthly_plan_price_sen: number | null; monthly_plan_quota: number | null; source_badge: string;
+  job_unit: string; rate_sen_per_1k: number; item_likely_sen: number | null; source_badge: string;
   seller: { id: string; name: string; badge: string }; verified_version: Version | null; latest_version: Version | null;
   pii_shield_recommended: boolean; trailing_success_rate: number;
 };
 export type Category = {
   slug: string; title_en: string; title_bm: string; description_en: string; supported_languages: string[];
-  disclaimer: string | null; service_count: number; from_price_sen: number;
+  disclaimer: string | null; service_count: number; from_item_sen: number | null;
 };
 export type Sample = { id: string; title: string; language_tag: string; text: string; hint: string };
 

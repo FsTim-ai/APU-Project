@@ -13,7 +13,7 @@ export default function SiteFooter() {
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1.4fr_repeat(3,1fr)] lg:px-8">
         <div>
           <p className="text-lg font-bold">ked<span className="text-primary">AI</span></p>
-          <p className="mt-2 max-w-xs text-sm text-muted">Specialised AI agents for Malaysian businesses — tested on Malaysian data before you rent.</p>
+          <p className="mt-2 max-w-xs text-sm text-muted">Specialised AI agents for Malaysian businesses — tested on Malaysian data before you hire.</p>
           <ul className="mt-4 flex gap-2">{SOCIAL.map(([n, h]) => <li key={n}><Link href={h} className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 text-xs font-medium text-slate-600 hover:bg-slate-50">{n}</Link></li>)}</ul>
         </div>
         {COLS.map((c) => (

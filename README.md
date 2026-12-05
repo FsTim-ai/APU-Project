@@ -25,6 +25,8 @@ Manual: `cd backend && pip install -r requirements.txt && uvicorn app.main:app -
 `cd demo-webhook-seller && uvicorn main:app --port 9000`, then `cd frontend && npm install && npm run dev`.
 Tests: `cd backend && python -m pytest`.
 
+Deploying (e.g. Railway): set `APP_ENV=production` on the API. That turns off the demo-only admin endpoints (`/v1/admin/reset-demo`) and refuses local webhook URLs.
+
 ## What is real vs. stubbed
 
 | Area | Status |
@@ -33,7 +35,8 @@ Tests: `cd backend && python -m pytest`.
 | External webhook: HMAC-SHA256 signing, replay window, DNS-pinned SSRF guard, 1 MB / 20 s caps | **Real** (live against `demo-webhook-seller`) |
 | PII Shield (MyKad, +60/+65), re-hydration | **Real** |
 | Benchmark engine (20 hidden cases/category, tri-metric score, tiers, version hash → badge reset) | **Real**, scores are *measured* |
-| Double-entry `sen` ledger, hold/capture/release, idempotent checkout, zero charge on failure | **Real** (in memory) |
+| Token estimation engine (per-freelancer token profile from the benchmark, min / likely / max per task) and segment-weighted matching | **Real**, numbers are *measured* |
+| Double-entry `sen` ledger: per-task hold of the quoted max, charge actual tokens, refund the rest, pause-and-approve, idempotent top-ups | **Real** (in memory) |
 | AI gateway | **Stub:** rule-based extractor (`backend/app/services/mock_ai.py`), three quality profiles. No API keys needed. Swap in Gemini/Claude/GPT here |
 | LLM-as-judge | **Stub:** heuristic rubric; swap for a cross-provider judge |
 | RAG | **Stub:** keyword retrieval over `rag.py`; swap for pgvector with the same chunk IDs |
@@ -48,11 +51,11 @@ Data resets on backend restart (or `POST /v1/admin/reset-demo` in development).
 ## Demo script (3 minutes)
 
 1. Home → Smart Match with the Manglish prompt → **Continue with the job form** (receipts).
-2. **Load sample batch** (7 RMB + 3 MYR receipts), *Balanced* → **Find my AI**.
+2. **Load sample batch** (7 RMB + 3 MYR receipts), *Balanced* → **See matches & prices for 10 items**.
 3. Matches: DocuScan ★ with *"70% of your receipts are RMB…"*, each card shows **RM min – max · likely**. Swap to the MYR-heavy batch → MyInvois Vision+RAG ★. Tick *data must stay inside kedAI* → the webhook is listed as excluded.
-4. **Portfolio** (evidence drawer, Arif Labs profile) → **Demo** on item 1 (PII masking, citations, field diff).
-5. **Hire** → top up via DuitNow QR (**Simulate Instant Payment**) → the task runs → **charged vs refunded**, results table, CSV export.
-6. With `?demo=1`, tick *force over-estimate* → the task **pauses** → approve or stop. A failed item costs **RM 0.00**.
+4. **Portfolio** (evidence drawer) or **Seller profile** → **Demo on your item 1** runs that one freelancer on the SME's own first receipt (PII masking, citations).
+5. **Hire** → wallet is short, so top up via DuitNow QR (**Pay RM 10 (simulated) and continue**) → the task runs item by item → **charged vs refunded**, results table, CSV / JSON export. *My tasks* (`/workspace`) lists it.
+6. Open `/hire/matches?demo=1`, tick *Demo: force over-estimate* → Hire → the task **pauses** after item 1 with *"about RM X – RM Y more"* → **Approve** (top up if needed) and it finishes, or **Stop** and the finished item is kept. A failed item costs **RM 0.00**.
 7. *Developer Studio* (Arif Labs) → live earnings → edit the prompt → badge flips to **Re-test Required** → verify.
 
 ## Layout

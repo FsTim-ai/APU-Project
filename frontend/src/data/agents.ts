@@ -76,7 +76,7 @@ const SEEDS: Seed[] = [
     integrations: ["SQL Accounting", "Google Sheets", "Xero"], live: { categorySlug: "myinvois-receipt-extraction", serviceSlug: "myinvois-vision-rag" },
     can: ["Draft MyInvois-ready fields from receipt text", "Cite the source for each suggested code", "Keep the original currency and flag conversion"],
     cannot: ["Submit anything to LHDN for you", "Give tax or legal advice", "Guarantee a code is correct — always review before submitting"],
-    setup: ["Rent the agent (simulated checkout in this prototype)", "Paste receipt text in your workspace", "Review the draft fields and export"],
+    setup: ["Start a job: fill the job form with your receipts", "Paste receipt text in your workspace", "Review the draft fields and export"],
     examples: [{ prompt: "PERNIAGAAN BESI MAJU SDN BHD — Skru kayu 2 x RM25, Cat tembok 1 x RM100, SST 6%, Total RM159.00", output: "Supplier: Perniagaan Besi Maju Sdn Bhd · Subtotal RM150.00 · SST RM9.00 · Total RM159.00 · Lines: Code 004 (cited), Code 004 (cited)" }] },
   { slug: "docuscan-cross-border", name: "DocuScan Cross-Border API", tagline: "Bilingual CN/EN invoice extraction for Guangzhou & Singapore suppliers.",
     problem: "Cross-border supplier invoices arrive in two languages and three currencies. DocuScan structures them quickly, with your data handled by the seller's own servers.",
@@ -85,13 +85,13 @@ const SEEDS: Seed[] = [
     capabilities: ["Chinese + English invoice parsing", "RMB / SGD / MYR amounts", "Webhook-based processing", "Optional MyKad & phone masking"],
     integrations: ["Google Sheets", "Xero"], live: { categorySlug: "myinvois-receipt-extraction", serviceSlug: "docuscan-cross-border" },
     can: ["Extract totals, currency and supplier details", "Mask MyKad and phone numbers before sending"], cannot: ["Cite official sources (it does not use a knowledge base)", "Guarantee privacy beyond the seller's own declaration"],
-    setup: ["Rent the agent", "Keep PII masking on", "Paste invoice text and review the output"],
+    setup: ["Start a job from the job form", "Keep PII masking on", "Paste invoice text and review the output"],
     examples: [{ prompt: "GUANGZHOU HUAXING TRADING — Cotton fabric 4 x ¥180, Carton box 2 x ¥95, Total ¥910", output: "Currency: CNY (conversion to MYR required) · Subtotal ¥910.00 · 2 line items extracted" }] },
   { slug: "fastocr-lite", name: "FastOCR Lite", tagline: "Cheapest text-only receipt reader — no sources, review everything.",
     problem: "A low-cost baseline for simple receipts when you will check every field yourself.", category: "finance", icon: "box", creator: "BasicBot Studio", creatorVerified: true, rating: 3.7, reviews: 41, installs: 530, createdAt: "2026-04-11", model: "usage", collections: ["free"],
     plans: [payg(0.10)], capabilities: ["Plain text extraction", "Basic totals", "Fast responses"], integrations: ["Google Sheets"], live: { categorySlug: "myinvois-receipt-extraction", serviceSlug: "fastocr-lite" },
     can: ["Read simple receipts quickly"], cannot: ["Cite sources for tax codes", "Reliably keep SST breakdowns or foreign currencies", "Replace human review"],
-    setup: ["Rent the agent", "Paste receipt text", "Check every field"], examples: [{ prompt: "Kedai besi — Skru 2 x 25.00, Cat 1 x 100.00, SST 6%, Total RM159.00", output: "Total may be returned without SST — verify manually." }] },
+    setup: ["Start a job from the job form", "Paste receipt text", "Check every field"], examples: [{ prompt: "Kedai besi — Skru 2 x 25.00, Cat 1 x 100.00, SST 6%, Total RM159.00", output: "Total may be returned without SST — verify manually." }] },
   { slug: "pasarchat-pro", name: "PasarChat Pro MY-SG", tagline: "Manglish-native customer replies with store-policy citations.",
     problem: "Customers message in BM, English, Mandarin or all three, and change their orders mid-chat. PasarChat replies in their language and turns the chat into a structured order.",
     category: "customer-support", icon: "headset", creator: "Lembah Digital Sdn Bhd", creatorVerified: true, rating: 4.9, reviews: 312, installs: 3980, createdAt: "2026-05-21", model: "subscription", collections: ["bestseller", "trending", "sme"],
@@ -99,19 +99,19 @@ const SEEDS: Seed[] = [
     capabilities: ["BM / EN / 中文 / Manglish replies", "Catches quantity corrections (“tak jadi 3, bagi 5”)", "MY–SG delivery fees cited from policy", "Structured order output"],
     integrations: ["WhatsApp Business", "Shopee", "Google Sheets"], live: { categorySlug: "multilingual-customer-replies", serviceSlug: "pasarchat-pro" },
     can: ["Draft a polite reply in the customer's language", "Extract items, quantities and destination", "Cite your delivery and refund policy"], cannot: ["Send messages by itself — you copy or connect it", "Process refunds or payments", "Answer questions your policy doesn't cover"],
-    setup: ["Rent the agent", "Paste a customer chat", "Copy the reply and order data"],
+    setup: ["Start a job from the job form", "Paste a customer chat", "Copy the reply and order data"],
     examples: [{ prompt: "Hi kak! nak order cawan kopi 3 set. eh tak jadi 3, bagi 5 set ya 😊 hantar JB boleh?", output: "Reply (BM): confirms 5 set · Order: cawan kopi × 5 (changed from 3) · Destination: MY" }] },
   { slug: "warungbot-webhook-v2", name: "WarungBot Webhook v2", tagline: "Fast and cheap third-party webhook for everyday replies.",
     problem: "A budget option for simple customer replies; it runs on the creator's own server.", category: "customer-support", icon: "lifebuoy", creator: "Arif Labs", creatorVerified: true, rating: 4.3, reviews: 128, installs: 1620, createdAt: "2026-03-09", model: "subscription", collections: ["sme"],
     plans: [sub("monthly", "Organisation plan", 29, "Shared by your whole team.", "300 runs / month", ["300 runs per month", "PII masking available"], { highlight: true }), payg(0.12)],
     capabilities: ["BM and English replies", "Order extraction", "Self-hosted by the creator"], integrations: ["WhatsApp Business", "Telegram"], live: { categorySlug: "multilingual-customer-replies", serviceSlug: "warungbot-webhook-v2" },
     can: ["Reply to simple order and delivery questions"], cannot: ["Cite policy sources", "Handle every Mandarin shipping question", "Guarantee privacy beyond the creator's declaration"],
-    setup: ["Rent the agent", "Keep PII masking on", "Paste a chat and review the reply"], examples: [{ prompt: "Boss, order kek lapis 2 kotak can? tukar jadi 4 kotak lah", output: "Reply (BM) · Order: kek lapis × 4 (changed from 2)" }] },
+    setup: ["Start a job from the job form", "Keep PII masking on", "Paste a chat and review the reply"], examples: [{ prompt: "Boss, order kek lapis 2 kotak can? tukar jadi 4 kotak lah", output: "Reply (BM) · Order: kek lapis × 4 (changed from 2)" }] },
   { slug: "quickreply-basic", name: "QuickReply Basic", tagline: "Simple single-prompt replies. Cheap, uncited, check before sending.",
     problem: "A very cheap starter for short, low-risk replies.", category: "customer-support", icon: "zap", creator: "BasicBot Studio", creatorVerified: true, rating: 3.5, reviews: 74, installs: 910, createdAt: "2026-02-14", model: "usage", collections: ["free"],
     plans: [payg(0.05)], capabilities: ["Short replies", "Basic order capture"], integrations: ["Telegram"], live: { categorySlug: "multilingual-customer-replies", serviceSlug: "quickreply-basic" },
     can: ["Draft short replies"], cannot: ["Track quantity corrections reliably", "Quote delivery fees from policy — it may guess", "Replace review"],
-    setup: ["Rent the agent", "Paste a chat", "Review before sending"], examples: [{ prompt: "Hi order tudung 3 set, change to 5 set please", output: "May keep the original quantity — verify." }] },
+    setup: ["Start a job from the job form", "Paste a chat", "Review before sending"], examples: [{ prompt: "Hi order tudung 3 set, change to 5 set please", output: "May keep the original quantity — verify." }] },
 
   // ───────────── sample agents (prototype data) ─────────────
   { slug: "finpilot-ai", name: "FinPilot AI", tagline: "Analyze cash flow, categorize expenses, and generate financial reports automatically.",
@@ -208,6 +208,7 @@ export const AGENT_BY_SLUG = Object.fromEntries(AGENTS.map((a) => [a.slug, a])) 
 
 // ---------- helpers ----------
 export function priceLabel(a: Agent): { main: string; suffix: string } {
+  if (a.live) return { main: "Priced per task", suffix: "" }; // verified freelancers: quote from the job form, no plans
   if (a.model === "free") return { main: "Free", suffix: "" };
   const best = [...a.plans].filter((p) => p.priceRm != null).sort((x, y) => x.priceRm! - y.priceRm!)[0];
   if (!best) return { main: "—", suffix: "" };

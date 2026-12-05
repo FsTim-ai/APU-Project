@@ -7,6 +7,7 @@ import TrustMatrix from "@/components/TrustMatrix";
 import EvidenceDrawer from "@/components/EvidenceDrawer";
 import { api, type Category, type Sample, type Service } from "@/lib/api";
 import { useLang } from "@/lib/i18n";
+import { perItem } from "@/lib/format";
 
 type Data = { category: Category; services: Service[]; samples: Sample[] };
 
@@ -27,7 +28,7 @@ export default function TaskPage() {
     let l = (data?.services ?? []).filter((s) => s.verified_version);
     if (onlyEnforced) l = l.filter((s) => s.verified_version!.privacy.enforcement === "PLATFORM_ENFORCED");
     return [...l].sort((a, b) => sort === "quality" ? b.verified_version!.scorecard!.composite_score - a.verified_version!.scorecard!.composite_score
-      : sort === "price" ? a.price_per_run_sen - b.price_per_run_sen
+      : sort === "price" ? (a.item_likely_sen ?? Infinity) - (b.item_likely_sen ?? Infinity)
       : Number(b.verified_version!.privacy.enforcement === "PLATFORM_ENFORCED") - Number(a.verified_version!.privacy.enforcement === "PLATFORM_ENFORCED"));
   }, [data, sort, onlyEnforced]);
 
@@ -42,7 +43,11 @@ export default function TaskPage() {
       <StepRail current={2} />
       <Link href="/" className="mb-2 inline-flex min-h-11 items-center text-sm text-primary">‹ {t("back")}</Link>
       <h1 className="text-xl font-bold sm:text-2xl">{lang === "bm" ? c.title_bm : c.title_en}</h1>
-      <p className="mb-4 mt-1 text-sm text-muted">{c.description_en}</p>
+      <p className="mb-2 mt-1 text-sm text-muted">{c.description_en}</p>
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <span className="num text-sm">{t("fromPrice")} <strong>{perItem(c.from_item_sen)}</strong> {lang === "bm" ? "(anggaran)" : "(likely)"}</span>
+        <Link href={`/hire?category=${slug}`} className="btn-cta min-h-10">{t("startJob")} →</Link>
+      </div>
       {c.disclaimer && <p className="mb-3 rounded-lg bg-warning-bg px-3 py-2 text-xs font-medium text-warning">{c.disclaimer}</p>}
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <label className="flex items-center gap-2 text-sm"><span className="text-muted">{t("sortBy")}</span>

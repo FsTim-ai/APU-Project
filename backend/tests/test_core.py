@@ -61,14 +61,20 @@ def test_manglish_correction_high_vs_low():
     assert mock_ai.extract_replies(t, "low")["extracted_items"][0]["quantity"] == 3
 
 
-def test_smart_matching_bm_filters_by_price_per_job():
+def test_smart_matching_budget_is_per_task():
     r = client.post("/v1/match", json={"text": "Kedai saya jual baju ke Singapura, customer tanya dalam BM dengan Cina, bajet 12 sen satu reply"}).json()
     assert r["matched"] and r["categories"][0]["slug"] == "multilingual-customer-replies"
-    assert r["max_budget_per_job_sen"] == 12
-    slugs = {s["slug"] for s in r["categories"][0]["services"]}
-    assert slugs == {"warungbot-webhook-v2", "quickreply-basic"}  # PasarChat (15 sen) is over budget
-    assert all(s["price_per_job_sen"] <= 12 and s["job_unit"] == "REPLY" for s in r["categories"][0]["services"])
+    assert r["budget_sen"] == 12 and "max_budget_per_job_sen" not in r
+    svcs = r["categories"][0]["services"]
+    assert svcs and all(s["item_likely_sen"] <= 12 for s in svcs)
+    assert "price_per_job_sen" not in json.dumps(r) and "price_per_run_sen" not in json.dumps(r)
     assert r["message"].startswith("Berdasarkan")
+
+
+def test_monthly_budget_is_not_read_as_a_task_budget():
+    r = client.post("/v1/match", json={"text": "customer WhatsApp BM, bajet RM 300 sebulan"}).json()
+    assert r["matched"] and r["budget_sen"] is None
+    assert len(r["categories"][0]["services"]) == 3  # nothing filtered out by a monthly figure
 
 
 def test_unmatched_lists_next_categories():
@@ -77,22 +83,31 @@ def test_unmatched_lists_next_categories():
     assert {c["slug"] for c in r["next_categories"]} == {"ledger-audit-review", "sales-analytics", "cash-flow-projection"}
 
 
-def test_checkout_idempotent_and_zero_charge_on_failure():
+def test_checkout_is_idempotent_wallet_topup():
     h = {"Idempotency-Key": "k1"}
     body = {"service_slug": "pasarchat-pro", "topup_sen": 1000}
     a = client.post("/v1/checkout/simulate", json=body, headers=h).json()
     b = client.post("/v1/checkout/simulate", json=body, headers=h).json()
     assert a["payment"]["id"] == b["payment"]["id"] and b["workspace"]["wallet"]["available_balance_sen"] == 1000
-    fail = client.post("/v1/runs/execute", json={"service_slug": "pasarchat-pro", "input_text": "order 2 set kek", "simulate_failure": "timeout"}).json()
-    assert fail["workspace"]["wallet"]["available_balance_sen"] == 1000 and fail["run"]["charged_sen"] == 0
-    ok = client.post("/v1/runs/execute", json={"service_slug": "pasarchat-pro", "input_text": "nak order kek lapis 2 kotak"}).json()
-    assert ok["split"]["gross_sen"] == 15 and ok["workspace"]["wallet"]["available_balance_sen"] == 985
-    assert ok["split"]["platform_fee"] + ok["split"]["inference"] + ok["split"]["developer_net"] == 15
     assert all(ledger.is_balanced(t) for t in {e["tx_group_id"] for e in store.LEDGER})
 
 
-def test_unhired_service_requires_checkout():
-    assert client.post("/v1/runs/execute", json={"service_slug": "pasarchat-pro", "input_text": "hi"}).status_code == 402
+def test_fixed_price_run_path_is_gone():
+    assert client.post("/v1/runs/execute", json={"service_slug": "pasarchat-pro", "input_text": "hi"}).status_code in (404, 405)
+    assert not hasattr(ledger, "authorize") and not hasattr(ledger, "capture")
+
+
+def test_workspace_lists_wallet_and_tasks():
+    _topup("docuscan-cross-border", "k-ws", 1000)
+    items = ["Shenzhen Mingde Trading" + chr(10) + "Total RMB 300.00", "Kedai ABC" + chr(10) + "Total RM 12.50"]
+    q = client.post("/v1/tasks/quote", json={"category_slug": "myinvois-receipt-extraction", "items": items}).json()
+    t = client.post("/v1/tasks", json={"quote_id": q["quote_id"], "service_slug": "docuscan-cross-border"}).json()
+    ws = client.get("/v1/workspace").json()
+    assert ws["wallet"]["held_balance_sen"] > 0
+    assert [x["task_id"] for x in ws["tasks"]] == [t["task_id"]]
+    row = ws["tasks"][0]
+    assert row["service_name"] == "DocuScan Cross-Border API" and row["status"] == "HELD" and row["n_items"] == 2
+    assert not {"rented_services", "subscriptions", "runs"} & set(ws)
 
 
 def test_edit_resets_badge_and_verification_fee():
@@ -129,14 +144,14 @@ def _topup(slug="pasarchat-pro", key="k-topup", amount=1000):
     return client.post("/v1/checkout/simulate", json={"service_slug": slug, "topup_sen": amount}, headers={"Idempotency-Key": key})
 
 
-def test_services_have_fixed_price_per_job_and_no_monthly_plans():
+def test_services_are_priced_per_token_with_an_item_estimate():
     svcs = client.get("/v1/categories/multilingual-customer-replies/services").json()["services"]
     pasar = next(s for s in svcs if s["slug"] == "pasarchat-pro")
-    assert pasar["price_per_job_sen"] == 15 and pasar["job_unit"] == "REPLY"
-    assert "monthly_plan_price_sen" not in pasar and "monthly_plan_quota" not in pasar
+    assert pasar["rate_sen_per_1k"] == 5 and pasar["item_likely_sen"] > 0 and pasar["job_unit"] == "REPLY"
+    assert "price_per_job_sen" not in pasar and "price_per_run_sen" not in pasar and "monthly_plan_price_sen" not in pasar
     assert "input_tokens" not in json.dumps(svcs)  # no token jargon on SME-facing endpoints
-    rcpt = client.get("/v1/categories/myinvois-receipt-extraction/services").json()["services"]
-    assert {s["job_unit"] for s in rcpt} == {"RECEIPT"}
+    cat = next(c for c in client.get("/v1/categories").json() if c["slug"] == "multilingual-customer-replies")
+    assert cat["from_item_sen"] == min(s["item_likely_sen"] for s in svcs) and "from_price_sen" not in cat
 
 
 def test_monthly_checkout_is_rejected():
@@ -166,18 +181,11 @@ def test_baseline_record_rejects_bad_counts():
     assert r.status_code == 422
 
 
-def test_hosted_job_is_metered_and_split_includes_ai_cost():
-    from app.services import pricing
-    _topup()
-    text = "nak order kek lapis 2 kotak"
-    ok = client.post("/v1/runs/execute", json={"service_slug": "pasarchat-pro", "input_text": text}).json()
-    run, split = ok["run"], ok["split"]
-    expected = pricing.inference_cost_sen(store.SERVICES["pasarchat-pro"]["model_alias"], run["input_tokens"], run["output_tokens"])
-    assert run["input_tokens"] > 0 and run["inference_cost_sen"] == expected == split["inference"]
-    assert split["gross_sen"] == 15 and split["platform_fee"] == 3 and split["developer_net"] == 15 - 3 - expected
+def test_developer_overview_shows_token_cost_view():
     dev = client.get("/v1/developer/overview", headers={"X-Demo-Seller": "org-lembah"}).json()
     pasar = next(s for s in dev["services"] if s["slug"] == "pasarchat-pro")
     assert pasar["estimated_tokens"]["input"] > 0 and pasar["estimated_inference_cost_sen"] > 0
+    assert pasar["rate_floor_sen_per_1k"] >= 1 and "price_floor_sen" not in pasar
 
 
 def test_inference_cost_matches_published_example():
@@ -188,18 +196,15 @@ def test_inference_cost_matches_published_example():
     assert pricing.inference_cost_sen("haiku-5.5", 3000, 500) == 0
 
 
-def test_webhook_job_has_no_platform_ai_cost():
-    _topup("warungbot-webhook-v2", "k-w")
-    r = client.post("/v1/runs/execute", json={"service_slug": "warungbot-webhook-v2", "input_text": "hi", "simulate_failure": "timeout"}).json()
-    assert r["run"]["charged_sen"] == 0 and r["run"]["inference_cost_sen"] == 0
-
-
-def test_price_floor_uses_metered_estimate():
+def test_rate_floor_is_enforced_on_edit():
     h = {"X-Demo-Seller": "org-lembah"}
-    r = client.post("/v1/developer/services/pasarchat-pro/edit", json={"price_per_job_sen": 5}, headers=h)
-    assert r.status_code == 422 and "floor" in r.json()["detail"].lower()
-    ok = client.post("/v1/developer/services/pasarchat-pro/edit", json={"price_per_job_sen": 20}, headers=h).json()
-    assert store.SERVICES["pasarchat-pro"]["price_per_job_sen"] == 20 and ok["changed"] is False
+    floor = client.get("/v1/developer/overview", headers=h).json()["services"]
+    floor = next(s for s in floor if s["slug"] == "pasarchat-pro")["rate_floor_sen_per_1k"]
+    r = client.post("/v1/developer/services/pasarchat-pro/edit", json={"rate_sen_per_1k": max(1, floor - 1)}, headers=h)
+    assert (r.status_code == 422 and "floor" in r.json()["detail"].lower()) or floor == 1
+    ok = client.post("/v1/developer/services/pasarchat-pro/edit", json={"rate_sen_per_1k": floor + 3}, headers=h).json()
+    assert store.SERVICES["pasarchat-pro"]["rate_sen_per_1k"] == floor + 3 and ok["changed"] is False
+    assert client.post("/v1/developer/services/pasarchat-pro/edit", json={"price_per_job_sen": 20}, headers=h).status_code == 422
 
 
 def test_calculator_recomputes_totals_and_flags_mismatch():
@@ -242,13 +247,6 @@ def test_receipt_run_output_carries_code_check_and_myr_total():
 def test_scorecard_tiers_unchanged_by_calculator():
     tiers = {s["slug"]: s["verified_version"]["tier"] for s in client.get("/v1/categories/myinvois-receipt-extraction/services").json()["services"]}
     assert tiers == {"myinvois-vision-rag": "TIER_A", "docuscan-cross-border": "TIER_B", "fastocr-lite": "TIER_C"}
-
-
-def test_insufficient_wallet_prompts_top_up():
-    _topup("pasarchat-pro", "k-small", 1000)
-    store.WALLETS[store.SME_ORG_ID]["available_balance_sen"] = 3
-    r = client.post("/v1/runs/execute", json={"service_slug": "pasarchat-pro", "input_text": "hi"})
-    assert r.status_code == 402 and "top up" in r.json()["detail"].lower()
 
 
 def test_sandbox_stream_runs_a_single_version_demo():

@@ -2,6 +2,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import JobForm from "@/components/hire/JobForm";
+import StepRail from "@/components/StepRail";
 import { api, type Category } from "@/lib/api";
 import { useLang } from "@/lib/i18n";
 
@@ -14,6 +15,7 @@ function Hire() {
 
   return (
     <>
+      <StepRail current={1} />
       <header className="mb-4">
         <p className="text-xs font-bold uppercase tracking-wider text-accent">{lang === "bm" ? "Langkah 1 · Borang kerja" : "Step 1 · Job form"}</p>
         <h1 className="mt-1 text-2xl font-bold sm:text-3xl">{lang === "bm" ? "Upah AI untuk satu kerja" : "Hire an AI for a job"}</h1>

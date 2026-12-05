@@ -2,9 +2,9 @@
 import { useEffect, useRef } from "react";
 import { useLang } from "@/lib/i18n";
 
-const KEYS = ["s1", "s2", "s3", "s4", "s5", "s6", "s7"] as const;
+const KEYS = ["s1", "s2", "s3", "s4", "s5"] as const;
 
-/** 7-step progress rail: full width on desktop, horizontally scrollable & auto-centred on phones. */
+/** 5-step hire rail (Form → Matches → Demo → Hire → Results): full width on desktop, horizontally scrollable & auto-centred on phones. */
 export default function StepRail({ current }: { current: number }) {
   const { t } = useLang();
   const ref = useRef<HTMLOListElement>(null);
@@ -14,7 +14,7 @@ export default function StepRail({ current }: { current: number }) {
   }, [current]);
   return (
     <nav aria-label="Progress" className="mb-4 -mx-4 sm:mx-0">
-      <ol ref={ref} className="no-scrollbar flex snap-x gap-2 overflow-x-auto px-4 py-1 sm:px-0 md:grid md:grid-cols-7 md:gap-1.5 md:overflow-visible lg:gap-2">
+      <ol ref={ref} className="no-scrollbar flex snap-x gap-2 overflow-x-auto px-4 py-1 sm:px-0 md:grid md:grid-cols-5 md:gap-1.5 md:overflow-visible lg:gap-2">
         {KEYS.map((k, i) => {
           const n = i + 1, done = n < current, on = n === current;
           return (

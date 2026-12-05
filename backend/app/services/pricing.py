@@ -29,18 +29,6 @@ def meter(service: dict, text: str) -> dict:
             "inference_cost_sen": inference_cost_sen(service["model_alias"], input_tokens, output_tokens)}
 
 
-def estimated_max_cost_sen(service: dict) -> int:
-    """AI cost for the largest input the platform accepts; the basis of the price floor."""
-    return meter(service, "x" * config.MAX_CUSTOM_TEXT)["inference_cost_sen"]
-
-
-def price_floor_sen(service: dict) -> int:
-    if service["execution_mode"] != "HOSTED":
-        return 1
-    floor = Decimal(estimated_max_cost_sen(service)) * config.PRICE_FLOOR_FACTOR
-    return max(1, int(floor.to_integral_value(rounding="ROUND_CEILING")))
-
-
 def rate_floor_sen_per_1k(service: dict) -> int:
     """Lowest SME rate per 1K tokens: AI cost per 1K tokens at the benchmark's average input/output mix
     x PRICE_FLOOR_FACTOR, rounded up (EC-10). Webhook freelancers pay their own AI cost, so their floor is 1."""

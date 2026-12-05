@@ -20,7 +20,7 @@ export function Hero() {
       <div className="relative grid items-center gap-10 px-5 py-12 pb-16 sm:px-10 sm:py-16 sm:pb-20 lg:grid-cols-[1.15fr_1fr] lg:px-14 lg:py-20 lg:pb-24">
         <div>
           <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-blue-100">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />Tested on Malaysian data before you rent
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />Tested on Malaysian data before you hire
           </p>
           <h1 id="hero-title" className="mt-5 text-4xl font-bold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
             Meet Your Next <span className="text-gradient">AI Teammate.</span>

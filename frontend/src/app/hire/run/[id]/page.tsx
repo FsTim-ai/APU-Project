@@ -3,6 +3,7 @@ import Link from "next/link";
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import PauseDialog from "@/components/hire/PauseDialog";
 import ResultsTable from "@/components/hire/ResultsTable";
+import StepRail from "@/components/StepRail";
 import TopupModal from "@/components/hire/TopupModal";
 import { api, approveMore, exportUrl, getTask, stopTask, streamTaskRun, ApiError,
   type Category, type Pause, type Task, type TaskEvent, type TaskResult } from "@/lib/api";
@@ -89,6 +90,7 @@ export default function RunPage({ params }: { params: Promise<{ id: string }> })
 
   return (
     <>
+      <StepRail current={5} />
       <Link href="/hire/matches" className="mb-2 inline-flex min-h-11 items-center text-sm text-primary">‹ Back to matches</Link>
       <header className="mb-4">
         <p className="text-xs font-bold uppercase tracking-wider text-accent">Step 3 · Results</p>

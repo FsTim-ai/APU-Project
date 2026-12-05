@@ -6,7 +6,7 @@ export const metadata = { title: "Pricing — kedAI" };
 const MODELS: { icon: IconName; title: string; price: string; text: string; points: string[] }[] = [
   { icon: "zap", title: "Free agents", price: "RM 0", text: "Try an agent with generous monthly limits.", points: ["No card needed", "Clear monthly usage limits", "Upgrade only if you need more"] },
   { icon: "calendar", title: "Subscriptions", price: "from RM 29/mo", text: "A fixed monthly fee with a run quota shared by your team.", points: ["Monthly or annual billing", "Failed runs refund your quota", "Cancel any time before renewal"] },
-  { icon: "receipt", title: "Pay per use", price: "from RM 0.05/run", text: "Top up a wallet and pay only for successful runs.", points: ["RM 10, 25 or 50 top-ups", "RM 0.00 charged on failure", "No commitment"] },
+  { icon: "receipt", title: "Per task (verified agents)", price: "from ~RM 0.12 / item", text: "Fill a job form, see a min – max price, hire. Charged by the tokens the task uses.", points: ["The max is held; unused money comes back", "Pauses and asks before going over the max", "RM 10, 25 or 50 wallet top-ups"] },
   { icon: "box", title: "One-time purchase", price: "from RM 249", text: "For eligible agents: pay once, keep the version you bought.", points: ["No renewal", "Updates for the period stated", "Listed clearly on the agent page"] },
 ];
 

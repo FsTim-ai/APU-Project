@@ -5,13 +5,12 @@ import asyncio
 import json
 import re
 import time
-import uuid
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response, StreamingResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from . import config, store
 from .seed_cases import REPLIES, public_samples
@@ -19,6 +18,8 @@ from .sample_batches import sample_batch
 from .schemas import TaskCreateIn, TaskQuoteIn
 from .services import executor, ledger, matcher, pricing, tasks
 from .services.benchmark import run_benchmark
+from .services.estimator import estimate
+from .services.tokens import count_tokens
 from .services.ssrf_client import WebhookError, resolve_and_validate
 
 
@@ -60,14 +61,29 @@ def _version_out(v: dict | None) -> dict | None:
                 "error_rate_pct", "judge_provider_used", "completed_at")}}
 
 
+def _typical_item_tokens(category_slug: str) -> int:
+    """Median token count of the category's public samples: what one ordinary item looks like."""
+    counts = sorted(count_tokens(x["text"]) for x in public_samples(category_slug)) or [1]
+    return counts[len(counts) // 2]
+
+
+def _item_likely_sen(svc: dict) -> int | None:
+    """Likely price of one typical item for this freelancer, from the same estimator as a task quote."""
+    v = store.active_version(svc["slug"])
+    profile = (v or {}).get("benchmark", {}).get("token_profile") if v else None
+    if not profile:
+        return None
+    return estimate(profile, [_typical_item_tokens(svc["category"])], svc["rate_sen_per_1k"])["likely_sen"]
+
+
 def _service_out(svc: dict) -> dict:
     seller = store.ORGS[svc["seller_org_id"]]
     active = store.active_version(svc["slug"])
     latest = store.latest_version(svc["slug"])
     return {
         "slug": svc["slug"], "name": svc["name"], "tagline": svc["tagline"], "category": svc["category"],
-        "execution_mode": svc["execution_mode"], "price_per_job_sen": svc["price_per_job_sen"], "job_unit": svc["job_unit"],
-        "price_per_run_sen": svc["price_per_job_sen"],  # LEGACY alias for the current frontend; remove with it
+        "execution_mode": svc["execution_mode"], "job_unit": svc["job_unit"],
+        "rate_sen_per_1k": svc["rate_sen_per_1k"], "item_likely_sen": _item_likely_sen(svc),
         "source_badge": svc["source_badge"], "is_reference_baseline": False,
         "seller": {"id": seller["id"], "name": seller["name"], "badge": seller["verification_badge"]},
         "verified_version": _version_out(active),
@@ -80,7 +96,7 @@ def _service_out(svc: dict) -> dict:
 def _category_out(c: dict) -> dict:
     svcs = [s for s in store.SERVICES.values() if s["category"] == c["slug"] and store.active_version(s["slug"])]
     return {**c, "service_count": len(svcs), "job_unit": store.JOB_UNIT[c["slug"]],
-            "from_price_sen": min((s["price_per_job_sen"] for s in svcs), default=0)}
+            "from_item_sen": min((p for p in (_item_likely_sen(s) for s in svcs) if p is not None), default=None)}
 
 
 def _ssm_display(org: dict) -> str | None:
@@ -95,14 +111,14 @@ async def warmup():
 
 class MatchIn(BaseModel):
     text: str = Field(..., min_length=3, max_length=2000)
-    budget_per_job_sen: int | None = Field(None, ge=1, le=100_000)
+    budget_sen: int | None = Field(None, ge=1, le=100_000)  # the most the SME will pay for one task
     languages: list[str] = []
 
 
 @app.post("/v1/match")
 async def match(body: MatchIn):
-    return matcher.match(body.text, body.budget_per_job_sen, body.languages, store.CATEGORIES, store.SERVICES,
-                         lambda s: store.active_version(s), store.NEXT_CATEGORIES)
+    return matcher.match(body.text, body.budget_sen, body.languages, store.CATEGORIES, store.SERVICES,
+                         lambda s: store.active_version(s), store.NEXT_CATEGORIES, _item_likely_sen)
 
 
 @app.get("/v1/next-categories")
@@ -135,7 +151,8 @@ async def seller(org_id: str):
                  "config_hash": v["config_hash"][:12]} for s in svcs for v in (store.VERSIONS[i] for i in s["versions"])]
     runs = sum(s["runs_total"] for s in svcs); failed = sum(s["runs_failed"] for s in svcs)
     p95 = max((store.active_version(s["slug"])["benchmark"]["latency_p95_ms"] for s in svcs if store.active_version(s["slug"])), default=None)
-    jobs_done = sum(1 for r in store.RUNS if r["seller_id"] == org_id and r["status"] == "COMPLETED")
+    own = {s["slug"] for s in svcs}
+    jobs_done = sum(1 for t in store.TASKS.values() if t["service_slug"] in own and t["status"] in ("COMPLETED", "STOPPED_PARTIAL"))
     modes = {s["execution_mode"] for s in svcs}
     return {"id": org["id"], "name": org["name"], "bio": org["bio"], "badge": org["verification_badge"], "ssm_number": _ssm_display(org),
             "services": [_service_out(s) for s in svcs], "version_log": versions, "success_rate_30d": round(100 * (1 - failed / runs), 1) if runs else 100.0,
@@ -242,7 +259,7 @@ def _is_baseline(slug: str) -> bool:
 @app.post("/v1/checkout/simulate")
 async def checkout(body: CheckoutIn, idempotency_key: str = Header(...)):
     if body.plan != "WALLET":
-        raise HTTPException(422, "Monthly plans are no longer offered. Top up your wallet and pay a fixed price per job.")
+        raise HTTPException(422, "Monthly plans are not offered. Top up your wallet; each task is charged for what it uses.")
     if _is_baseline(body.service_slug):
         raise HTTPException(422, "The free-chatbot baseline is shown for comparison only and cannot be hired.")
     svc = store.SERVICES.get(body.service_slug)
@@ -254,64 +271,23 @@ async def checkout(body: CheckoutIn, idempotency_key: str = Header(...)):
     return {"payment": pay, "created": created, "banner": "SIMULATION — NO REAL MONEY CHARGED", "workspace": _workspace()}
 
 
-def _hired_slugs() -> list[str]:
-    return list(dict.fromkeys(p["service_slug"] for p in store.PAYMENTS.values() if p["org_id"] == store.SME_ORG_ID and p.get("service_slug")))
+def _task_row(t: dict) -> dict:
+    svc = store.SERVICES[t["service_slug"]]
+    return {"task_id": t["id"], "service_slug": svc["slug"], "service_name": svc["name"], "category_slug": t["category_slug"],
+            "status": t["status"], "n_items": len(t["items"]), "done_items": len(t["results"]),
+            "approved_sen": t["approved_sen"], "charged_sen": t["charged_sen"], "refunded_sen": t["refunded_sen"],
+            "created_at": t["created_at"]}
 
 
 def _workspace() -> dict:
-    w = store.WALLETS[store.SME_ORG_ID]
-    hired = [_service_out(store.SERVICES[s]) for s in _hired_slugs()]
-    return {"org": store.ORGS[store.SME_ORG_ID], "wallet": w, "hired_services": hired,
-            "rented_services": hired, "subscriptions": [],  # LEGACY keys for the current frontend; remove with it
-            "runs": [r for r in reversed(store.RUNS) if r["buyer_org_id"] == store.SME_ORG_ID][:15]}
+    tasks_ = [t for t in store.TASKS.values() if t["org_id"] == store.SME_ORG_ID]
+    tasks_.sort(key=lambda t: t["created_at"], reverse=True)
+    return {"org": store.ORGS[store.SME_ORG_ID], "wallet": store.WALLETS[store.SME_ORG_ID], "tasks": [_task_row(t) for t in tasks_[:25]]}
 
 
 @app.get("/v1/workspace")
 async def workspace():
     return _workspace()
-
-
-class RunIn(BaseModel):
-    service_slug: str
-    input_text: str = Field(..., min_length=1, max_length=config.MAX_CUSTOM_TEXT)
-    pii_mask: bool = True
-    simulate_failure: str | None = Field(None, pattern="^(timeout|upstream|schema)$")
-
-
-@app.post("/v1/runs/execute")
-async def run_paid(body: RunIn):
-    svc = store.SERVICES.get(body.service_slug)
-    if not svc:
-        raise HTTPException(404, "Unknown service")
-    if body.service_slug not in _hired_slugs():
-        raise HTTPException(402, "Hire this freelancer first: top up your wallet (simulated checkout).")
-    version = store.active_version(svc["slug"])
-    run_id = str(uuid.uuid4())
-    try:
-        hold = ledger.authorize(store.SME_ORG_ID, svc, run_id)
-    except ledger.InsufficientFunds as e:
-        raise HTTPException(402, str(e))
-
-    async def _noop(_: str): ...
-    res = await executor.execute(svc, version, body.input_text, body.pii_mask, _noop, force_fail=body.simulate_failure)
-    svc["runs_total"] += 1
-    split = None
-    usage = res["usage"]
-    if res["status"] == "COMPLETED":
-        split = ledger.capture(store.SME_ORG_ID, svc, run_id, hold, usage["inference_cost_sen"])
-        settlement = "CAPTURED"
-    else:
-        svc["runs_failed"] += 1
-        ledger.release(store.SME_ORG_ID, run_id, hold)
-        settlement = "RELEASED_VOID"
-    run = {"id": run_id, "buyer_org_id": store.SME_ORG_ID, "service_slug": svc["slug"], "service_name": svc["name"], "seller_id": svc["seller_org_id"],
-           "billing_mode": hold["mode"], "settlement_state": settlement, "status": res["status"], "latency_ms": res["latency_ms"],
-           "charged_sen": split["gross_sen"] if split else 0, "pii_redacted_count": res["pii_redacted_count"],
-           "input_tokens": usage["input_tokens"], "output_tokens": usage["output_tokens"],
-           "inference_cost_sen": split["inference"] if split else 0, "created_at": store.now()}
-    store.RUNS.append(run)
-    return {"run": run, "result": res, "split": split, "workspace": _workspace(),
-            "message": None if split else "Service failed — RM 0.00 charged (Auto-Protected by kedAI)"}
 
 
 # ----------------------------------------------------------------------------- developer studio
@@ -339,16 +315,15 @@ async def dev_overview(x_demo_seller: str | None = Header(None)):
                      "model_alias": s["model_alias"],
                      "estimated_tokens": {"input": typical["input_tokens"], "output": typical["output_tokens"]},
                      "estimated_inference_cost_sen": typical["inference_cost_sen"],
-                     "price_floor_sen": pricing.price_floor_sen(s),
                      "rate_sen_per_1k": s["rate_sen_per_1k"], "rate_floor_sen_per_1k": pricing.rate_floor_sen_per_1k(s)})
     return {"seller": o, "services": svcs, "earnings": ledger.earnings(o["id"]), "verification_fee_sen": config.DEV_VERIFICATION_FEE_SEN}
 
 
 class EditIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # e.g. the removed fixed price_per_job_sen is rejected, not ignored
     system_prompt: str | None = None
     temperature: float | None = Field(None, ge=0, le=1)
     webhook_url: str | None = None
-    price_per_job_sen: int | None = Field(None, ge=1)
     rate_sen_per_1k: int | None = Field(None, ge=1)
 
 
@@ -358,18 +333,12 @@ async def dev_edit(slug: str, body: EditIn, x_demo_seller: str | None = Header(N
     svc = store.SERVICES.get(slug)
     if not svc or svc["seller_org_id"] != o["id"]:
         raise HTTPException(404, "Service not found")
-    if body.price_per_job_sen is not None:
-        floor = pricing.price_floor_sen(svc)
-        if body.price_per_job_sen < floor:
-            raise HTTPException(422, f"Price below floor: must be at least {floor} sen (estimated max AI cost × {config.PRICE_FLOOR_FACTOR}).")
     if body.rate_sen_per_1k is not None:
         rate_floor = pricing.rate_floor_sen_per_1k(svc)
         if body.rate_sen_per_1k < rate_floor:
             raise HTTPException(422, f"Rate below floor: must be at least {rate_floor} sen per 1K tokens "
                                      f"(AI cost per 1K tokens × {config.PRICE_FLOOR_FACTOR}).")
     # validate everything before changing anything, so a rejected edit leaves the service untouched
-    if body.price_per_job_sen is not None:
-        svc["price_per_job_sen"] = body.price_per_job_sen
     if body.rate_sen_per_1k is not None:
         svc["rate_sen_per_1k"] = body.rate_sen_per_1k
     cfg = dict(store.latest_version(slug)["config"])

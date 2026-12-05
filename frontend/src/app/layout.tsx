@@ -7,7 +7,7 @@ import Warmup from "@/components/Warmup";
 
 export const metadata: Metadata = {
   title: "kedAI — Tested AI services for Malaysian SMEs",
-  description: "Benchmark-verified AI services for Malaysian SMEs. Compare, try, and rent in RM.",
+  description: "Benchmark-verified AI services for Malaysian SMEs. Compare, try on your own data, and hire per task in RM.",
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#14213d" };
 

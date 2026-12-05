@@ -1,7 +1,8 @@
 "use client";
 import { useState } from "react";
 import { PrivacyBadge, TierBadge } from "./Badges";
-import { ms, rm } from "@/lib/format";
+import Link from "next/link";
+import { ms, perItem, rm } from "@/lib/format";
 import type { Service } from "@/lib/api";
 
 const CUR: Record<string, string> = { MYR: "RM ", SGD: "S$", CNY: "¥", USD: "US$" };
@@ -46,7 +47,7 @@ export function Receipt({ o }: { o: any }) {
   </div>;
 }
 
-export default function ResultCard({ service, run, differs, category, disclaimer, onRent }: { service: Service; run?: RunState; differs: Set<string>; category: string; disclaimer: string | null; onRent: () => void }) {
+export default function ResultCard({ service, run, differs, category, disclaimer }: { service: Service; run?: RunState; differs: Set<string>; category: string; disclaimer: string | null }) {
   const [raw, setRaw] = useState(false);
   const v = service.verified_version!;
   const done = run?.status && run.status !== "RUNNING";
@@ -72,7 +73,7 @@ export default function ResultCard({ service, run, differs, category, disclaimer
           <button className="min-h-9 text-xs font-medium text-primary" onClick={() => setRaw((r) => !r)}>{raw ? "Show formatted" : "Show raw JSON"}</button>
         </div>}
       </div>
-      <footer className="border-t border-border p-3"><button className="btn-cta w-full" onClick={onRent} disabled={!ok}>Rent This AI — <span className="num">{rm(service.price_per_run_sen)}/run{service.monthly_plan_price_sen ? ` | ${rm(service.monthly_plan_price_sen, 0)}/mo` : ""}</span></button></footer>
+      <footer className="border-t border-border p-3"><Link className="btn-cta w-full" href={`/hire?category=${category}`} aria-disabled={!ok}>Hire for a job · <span className="num">{perItem(service.item_likely_sen)}</span></Link></footer>
     </article>
   );
 }

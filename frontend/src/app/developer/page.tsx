@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { SellerBadge, SimBanner, TierBadge } from "@/components/Badges";
 import { api, ApiError, type Service, type Version } from "@/lib/api";
-import { rm } from "@/lib/format";
+import { perItem, rm } from "@/lib/format";
 
 type Earn = { gross_sen: number; platform_fee_sen: number; inference_recovery_sen: number; net_earned_sen: number; paid_out_sen: number; withdrawable_sen: number; paid_runs: number };
 type Overview = { seller: { id: string; name: string; verification_badge: string }; earnings: Earn; verification_fee_sen: number;
@@ -46,7 +46,7 @@ export default function Developer() {
         <h2 className="mb-2 mt-6 font-bold">Your services</h2>
         <div className="grid gap-4 xl:grid-cols-2">
           {ov.services.map((s) => { const latest = s.versions[s.versions.length - 1]; const need = latest.status !== "VERIFIED"; const field = s.execution_mode === "HOSTED" ? "System prompt" : "Webhook URL";
-            return (<article key={s.slug} className="card p-4"><div className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="font-bold">{s.name}</h3><p className="text-xs text-muted">{s.execution_mode === "HOSTED" ? "Platform-hosted" : "External webhook"} · {rm(s.price_per_run_sen)}/run</p></div>
+            return (<article key={s.slug} className="card p-4"><div className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="font-bold">{s.name}</h3><p className="text-xs text-muted">{s.execution_mode === "HOSTED" ? "Platform-hosted" : "External webhook"} · {s.rate_sen_per_1k} sen / 1K tokens ({perItem(s.item_likely_sen)})</p></div>
               <TierBadge tier={latest.tier} score={latest.scorecard?.composite_score} status={need ? latest.status : undefined} /></div>
               <ul className="num mt-2 space-y-0.5 text-xs text-muted">{s.versions.map((v) => <li key={v.id}>v{v.version_number} · {v.config_hash} · {v.status}</li>)}</ul>
               <label className="mt-3 block text-sm font-medium">{field}

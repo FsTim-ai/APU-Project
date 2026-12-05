@@ -4,6 +4,7 @@ import { useParams } from "next/navigation";
 import AgentCard, { AgentAvatar, Stars, useSaved } from "@/components/AgentCard";
 import AgentDemo from "@/components/AgentDemo";
 import PlanPicker, { useLiveService } from "@/components/PlanPicker";
+import HireCard from "@/components/hire/HireCard";
 import Icon from "@/components/Icon";
 import { PrivacyBadge, TierBadge } from "@/components/Badges";
 import { AGENT_BY_SLUG, AGENTS, CATEGORY_BY_ID, MODEL_LABEL, priceLabel } from "@/data/agents";
@@ -59,7 +60,7 @@ function Detail({ slug }: { slug: string }) {
 
       <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_22rem] xl:grid-cols-[1fr_24rem]">
         {/* plan card first on small screens so price is never buried */}
-        <div className="lg:order-2"><PlanPicker agent={agent} liveService={service} liveError={error} /></div>
+        <div className="lg:order-2">{agent.live ? <HireCard service={service} error={error} /> : <PlanPicker agent={agent} />}</div>
 
         <div className="min-w-0 space-y-10 lg:order-1">
           <section aria-labelledby="problem"><H2 id="problem">The problem it solves</H2><p className="leading-relaxed text-slate-700">{agent.problem}</p></section>

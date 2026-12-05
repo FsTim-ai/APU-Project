@@ -3,7 +3,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import Icon from "./Icon";
 import Sheet from "./Sheet";
-import CheckoutModal from "./CheckoutModal";
 import { SimBanner } from "./Badges";
 import { useSaved } from "./AgentCard";
 import { api, ApiError, type Service } from "@/lib/api";
@@ -63,24 +62,17 @@ function SimSheet({ agent, plan, annual, onClose }: { agent: Agent; plan: Plan; 
   );
 }
 
-export default function PlanPicker({ agent, liveService, liveError }: { agent: Agent; liveService: Service | null; liveError: string | null }) {
+/** Plans for sample catalogue listings. Benchmark-verified freelancers use HireCard (charged per task) instead. */
+export default function PlanPicker({ agent }: { agent: Agent }) {
   const hasMonthly = agent.plans.some((p) => p.period === "month" && p.priceRm);
   const [annual, setAnnual] = useState(false);
   const [sel, setSel] = useState(() => (agent.plans.find((p) => p.highlight) ?? agent.plans[0]).id);
   const [sheet, setSheet] = useState(false);
-  const [rent, setRent] = useState<Service | null>(null);
-  const [err, setErr] = useState<string | null>(null);
   const { saved, toggle } = useSaved(agent.slug);
   useEffect(() => { setSel((agent.plans.find((p) => p.highlight) ?? agent.plans[0]).id); setAnnual(false); }, [agent.slug, agent.plans]);
   const plan = agent.plans.find((p) => p.id === sel) ?? agent.plans[0];
 
-  function get() {
-    setErr(null);
-    if (agent.live) {
-      if (liveService) setRent(liveService);
-      else setErr(liveError ?? "Loading live pricing from the kedAI API… try again in a moment.");
-    } else setSheet(true);
-  }
+  const get = () => setSheet(true);
 
   return (
     <aside id="plans" className="card scroll-mt-24 p-5 lg:sticky lg:top-24" aria-label="Pricing plans">
@@ -110,7 +102,6 @@ export default function PlanPicker({ agent, liveService, liveError }: { agent: A
         })}
       </div>
       <ul className="mt-4 space-y-1.5 rounded-xl bg-slate-50 p-3 text-xs text-slate-600">{termsFor(plan, annual).map((t) => <li key={t} className="flex gap-2"><Icon name="clock" size={13} className="mt-0.5 shrink-0" />{t}</li>)}</ul>
-      {err && <p role="alert" className="mt-3 rounded-lg bg-danger-bg p-2 text-sm text-danger">{err}</p>}
       <div className="mt-4 grid gap-2">
         <button className="btn-cta min-h-12 text-base" onClick={get}>{plan.priceRm === 0 ? "Get Free Agent" : "Get This Agent"}</button>
         <div className="grid grid-cols-2 gap-2">
@@ -118,9 +109,8 @@ export default function PlanPicker({ agent, liveService, liveError }: { agent: A
           <button className="btn-ghost" onClick={toggle} aria-pressed={saved}><Icon name="heart" size={16} className={saved ? "fill-rose-500 text-rose-500" : ""} />{saved ? "Saved" : "Save"}</button>
         </div>
       </div>
-      <p className="mt-3 text-center text-[11px] text-muted">{agent.live ? "Checkout is simulated — no real money is charged." : "Prototype listing: checkout is simulated and nothing is deployed."}</p>
+      <p className="mt-3 text-center text-[11px] text-muted">Prototype listing: checkout is simulated and nothing is deployed.</p>
       {sheet && <SimSheet agent={agent} plan={plan} annual={annual} onClose={() => setSheet(false)} />}
-      <CheckoutModal service={rent} onClose={() => setRent(null)} />
     </aside>
   );
 }

@@ -95,6 +95,8 @@ def test_rejected_rate_edit_changes_nothing():
     from app.main import app
 
     h = {"X-Demo-Seller": "org-lembah"}
+    before = store.latest_version("pasarchat-pro")["id"]
     r = TestClient(app).post("/v1/developer/services/pasarchat-pro/edit",
-                             json={"price_per_job_sen": 20, "rate_sen_per_1k": 0 + 1}, headers=h)
-    assert r.status_code == 422 and store.SERVICES["pasarchat-pro"]["price_per_job_sen"] == 15
+                             json={"system_prompt": "changed", "rate_sen_per_1k": 0 + 1}, headers=h)
+    assert r.status_code == 422 and store.SERVICES["pasarchat-pro"]["rate_sen_per_1k"] == 5
+    assert store.latest_version("pasarchat-pro")["id"] == before

@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import StepRail from "@/components/StepRail";
 import ResultCard, { type RunState } from "@/components/ResultCard";
-import CheckoutModal from "@/components/CheckoutModal";
 import { api, streamCompare, loadStoredQuote, ApiError, type Category, type Sample, type Service } from "@/lib/api";
 import { useLang } from "@/lib/i18n";
 
@@ -29,7 +28,6 @@ function Sandbox() {
   const [runs, setRuns] = useState<Record<string, RunState>>({});
   const [diff, setDiff] = useState<Diff | null>(null);
   const [started, setStarted] = useState(false);
-  const [rent, setRent] = useState<Service | null>(null);
   const abort = useRef<AbortController | null>(null);
 
   useEffect(() => { if (!cat) return; api<Data>(`/v1/categories/${cat}/services`).then((d) => { setData(d); setSampleId(d.samples[0]?.id ?? null); }).catch((e) => setErr(e.message)); }, [cat]);
@@ -40,7 +38,6 @@ function Sandbox() {
   const picked = useMemo(() => vids.map((id) => data?.services.find((s) => s.verified_version?.id === id)).filter(Boolean) as Service[], [vids, data]);
   const sample = data?.samples.find((s) => s.id === sampleId);
   const hasWebhook = picked.some((s) => s.execution_mode === "WEBHOOK");
-  const step = diff ? 6 : started ? 5 : 4;
 
   async function run() {
     abort.current?.abort(); const ac = new AbortController(); abort.current = ac;
@@ -63,7 +60,7 @@ function Sandbox() {
 
   return (
     <>
-      <StepRail current={step} />
+      <StepRail current={3} />
       <Link href={fromQuote ? "/hire/matches" : `/tasks/${cat}`} className="mb-2 inline-flex min-h-11 items-center text-sm text-primary">‹ {t("back")}</Link>
       <section className="card p-3 sm:p-4">
         <h1 className="mb-2 text-base font-bold sm:text-lg">{t("sampleInput")}</h1>
@@ -93,7 +90,7 @@ function Sandbox() {
       {started && <>
         <div className={`grid grid-cols-1 gap-4 ${cols}`}>
           {picked.map((s) => <ResultCard key={s.slug} service={s} run={runs[s.verified_version!.id]} category={cat} disclaimer={data.category.disclaimer}
-            differs={new Set(diff?.fields.filter((f) => f.differs.includes(s.verified_version!.id)).map((f) => f.label))} onRent={() => setRent(s)} />)}
+            differs={new Set(diff?.fields.filter((f) => f.differs.includes(s.verified_version!.id)).map((f) => f.label))} />)}
         </div>
         {diff && diff.fields.length > 0 && (
           <section className="card mt-4 overflow-hidden" aria-label="Field comparison">
@@ -104,7 +101,6 @@ function Sandbox() {
           </section>)}
         <p className="mt-3 text-xs text-muted">Free sandbox runs are not charged. {Object.values(runs).some((r) => r.status && r.status !== "RUNNING" && r.status !== "COMPLETED") && "Failed services show RM 0.00 charged."} Services: {picked.map((s) => nameOf(s.verified_version!.id)).join(" · ")}</p>
       </>}
-      <CheckoutModal service={rent} onClose={() => setRent(null)} />
     </>
   );
 }

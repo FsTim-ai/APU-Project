@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import EvidenceDrawer from "@/components/EvidenceDrawer";
 import MatchCard from "@/components/hire/MatchCard";
+import StepRail from "@/components/StepRail";
 import TopupModal from "@/components/hire/TopupModal";
 import { api, createQuote, createTask, loadStoredQuote, saveStoredQuote, ApiError,
   type Match, type Priority, type Service, type StoredQuote } from "@/lib/api";
@@ -75,6 +76,7 @@ function Matches() {
   const baseline = quote.baseline;
   return (
     <>
+      <StepRail current={2} />
       <Link href="/hire" className="mb-2 inline-flex min-h-11 items-center text-sm text-primary">‹ Edit the job form</Link>
       <header className="mb-4">
         <p className="text-xs font-bold uppercase tracking-wider text-accent">Step 2 · Matches for your batch</p>
