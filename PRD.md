@@ -1,205 +1,236 @@
 # Product Requirements Document (PRD): kedAI
 
-> **Tagline:** *kedAI — AI services for Malaysian SMEs, tested before you trust them.*  
+> **Tagline:** *kedAI — tested AI freelancers for the everyday jobs Malaysian SMEs pay people to do.*  
 > **Track:** SMEs & Cross-Border Commerce  
-> **Target Scope:** Hackathon / Competition MVP (Live 7-Step End-to-End Working Demo with Simulated Malaysian Checkout)  
-> **Core Value Loop:** `Developer builds AI → kedAI benchmarks on Malaysian data → SME compares & rents → Developer earns RM income`  
-> *(Developer membuat AI → UMKM menyewa → Developer mendapat penghasilan)*
+> **Target Scope:** Hackathon MVP (live 7-step end-to-end demo with simulated Malaysian checkout)  
+> **Core Value Loop:** `Developer builds AI freelancer → kedAI tests it on Malaysian data → SME hires it per job → Developer earns RM`  
+> *(Developer membuat AI → UMKM menyewa → Developer mendapat penghasilan)*  
+> **Pitch, numbers and sources:** [docs/executive-summary.md](docs/executive-summary.md). Figures marked *[TBD]* or *to verify* there are not final.
 
 ---
 
-## 1. Executive Summary & Problem Statement
+## 1. Problem & Solution
 
 ### 1.1 The Problem
-Malaysia's >1.1 million Micro, Small, and Medium Enterprises (MSMEs / UMKM) — spanning retail, F&B, logistics, accounting, and MY–SG–CN cross-border commerce — urgently need task-specific AI for daily operations such as **answering multilingual customer inquiries** and **extracting supplier invoices/receipts for e-invoicing**. However, two structural market failures block adoption:
+Malaysia's ~1.1 million MSMEs, spanning retail, F&B, logistics, trading and MY–SG–CN cross-border commerce, pay staff or freelancers for two repeatable jobs: **answering multilingual customer chats** and **keying supplier receipts and invoices into MyInvois-ready records**. Two market failures block them from handing these jobs to AI:
 
-1. **The SME Trust & Evaluation Gap (Demand Side):**
-   - SMEs cannot build in-house AI systems and are overwhelmed by generic global AI tools priced in USD tokens.
-   - Off-the-shelf Silicon Valley wrappers frequently fail on real Malaysian inputs: code-switched **Manglish**, Bahasa Melayu (BM), Mandarin/Cantonese slang, WhatsApp voice/chat abbreviations, SST/MyInvois tax fields, and cross-border SGD/RMB/MYR supplier receipts.
-   - SMEs have **no objective way to compare quality, knowledge sources, PDPA data privacy, and RM pricing** before committing money and sensitive business data.
-2. **The Local Developer Distribution Gap (Supply Side):**
-   - Malaysian and regional indie AI developers, student builders, and boutique agencies can build sharp, domain-tuned AI workflows (using custom prompts, RAG, vision OCR, and fine-tuned APIs), but lack a **trusted B2B sales channel** to reach traditional SMEs who distrust unverified software vendors.
+1. **The trust and evaluation gap (demand side):**
+   - SMEs can't build their own AI, and general chatbots fail on real Malaysian input: Manglish, BM, Mandarin slang, WhatsApp abbreviations, SST/MyInvois fields and SGD/RMB/MYR receipts.
+   - SMEs have **no objective way to compare quality, sources, PDPA privacy and RM price** before trusting an AI with their customers and tax records. 59% name data privacy as their top AI concern.
+2. **The distribution gap (supply side):**
+   - Malaysian indie developers, student builders and small agencies can build sharp, domain-tuned AI, but have no **trusted B2B channel** to reach traditional SMEs who distrust unverified software vendors.
 
 ### 1.2 The kedAI Solution
-**kedAI** is a curated, benchmark-verified **AI Service Marketplace for Malaysian SMEs**. Instead of selling raw prompts or opaque chatbots, kedAI tests every developer-submitted AI service against **standardized Malaysian & cross-border test datasets** before issuing a **Verified Scorecard**.
+**kedAI** is a marketplace of **AI freelancers**: AI agents built by developers and **tested by kedAI on hidden Malaysian test cases** before an SME can hire them.
 
-1. **Smart Matching (Multilingual Intent Router):** An SME owner describes their business pain in BM, English, Chinese, or Manglish (e.g., *"Saya jual barang dapur import dari China dekat Shopee & WhatsApp, customer chat BM campur Cina, resit supplier pula dalam RMB, bajet RM50 sebulan"*), and kedAI recommends the exact task category and best-fit verified services for their language, privacy needs, and RM budget.
-2. **Verified Scorecards (4-Pillar Trust Matrix):** Every listed service displays measured scores from kedAI's hidden Malaysian benchmark suite across **Quality (Accuracy & Language Breakdown)**, **Sources (RAG Citation Faithfulness)**, **Privacy (PDPA 2010/2024 Enforcement Tiers)**, and **Transparent RM Pricing**.
-3. **Side-by-Side Live Sandbox & Risk-Free Rental:** SMEs compare 2–3 competing AI services side-by-side on real Malaysian sample data (or their own test snippet) before renting per-use or monthly in **MYR**, while developers earn recurring revenue from every successful run.
+1. **Smart Matching:** the owner describes the need in BM, English, Chinese or Manglish, and kedAI recommends the job category and the best-fit tested freelancers for their language, privacy needs and budget.
+2. **Verified Scorecards:** every freelancer shows measured **Quality**, **Sources**, **Privacy** and a **fixed RM price**, next to a **free general chatbot baseline** run on the same hidden cases.
+3. **Free side-by-side trial, then pay per job:** SMEs run 2–3 freelancers on Malaysian sample data before paying a fixed RM price per job. Developers earn on every successful job.
+
+### 1.3 What "specialised" means
+Specialised doesn't require fine-tuning. A kedAI freelancer is specialised by:
+1. **A fixed job brief and output schema** shared by every freelancer in the category.
+2. **Tools and reference data:** merchant policy RAG (postage, refunds, stock) and the official LHDN classification code table, retrieved and cited.
+3. **Malaysian rules:** SST, MyInvois fields, MyKad/phone formats, Manglish and code-switching.
+4. **Code does the maths:** totals in `sen`, currency conversion and tax amounts are computed in Python, never by the LLM.
+
+The free-chatbot baseline on every scorecard is the measured proof that this beats a plain chatbot.
 
 ---
 
 ## 2. Target Personas
 
-| Persona | Profile & Context | Core Jobs-to-be-Done (JTBD) | Pain Points Solved by kedAI |
+| Persona | Profile & Context | Jobs-to-be-Done | Pain Solved by kedAI |
 | :--- | :--- | :--- | :--- |
-| **1. Puan Aisyah** *(Local & Cross-Border Retail SME Owner)* | Runs a 7-person homeware & packaged food SME in Petaling Jaya selling on WhatsApp, Shopee MY, and Shopee SG; sources stock from Guangzhou & Johor suppliers. | Reply fast to BM/English/Mandarin/Manglish buyer chats; turn messy WhatsApp orders into structured order rows; digitize MYR/RMB/SGD supplier receipts for LHDN MyInvois preparation. | Avoids USD tools that fail on Manglish; compares side-by-side results in 30 seconds; pays predictably in RM without risking customer phone/IC leaks. |
-| **2. Mr. Tan** *(SME Accounting & Ops Manager)* | Manages bookkeeping and vendor compliance for 12 Malaysian trading SMEs transitioning to LHDN MyInvois e-invoicing. | Extract line items, TIN/SSM numbers, SST, and LHDN classification codes accurately from crumpled thermal receipts and PDF invoices with verifiable code citations. | Sees measured extraction accuracy (`Tier A · 92% on 20 Malaysian receipts`) and exact LHDN code-table source citations before renting for his team. |
-| **3. Arif** *(Indie Malaysian AI Developer / Seller)* | Python/LLM developer in Cyberjaya who built a high-accuracy MyInvois Vision-OCR + RAG pipeline on FastAPI, plus quick prompt workflows. | Publish his external FastAPI webhook (or platform-hosted config), earn a credible third-party **Verified Scorecard**, and monetize SME usage without cold-calling bosses. | Instant SSM/KYC developer storefront, automated benchmark badge that proves his tool beats cheap uncited wrappers, and automated RM revenue payouts. |
+| **1. Puan Aisyah** *(local & cross-border retail SME owner)* | Runs a 7-person homeware and packaged-food SME in Petaling Jaya selling on WhatsApp, Shopee MY and Shopee SG; buys stock from Guangzhou and Johor suppliers. | Reply fast to BM/English/Mandarin/Manglish buyers; turn messy WhatsApp orders into order rows; digitise MYR/RMB/SGD supplier receipts for MyInvois. | Compares tested freelancers in 30 seconds; pays a fixed RM price per reply or receipt; customer phone/IC numbers are masked. |
+| **2. Mr Tan** *(SME accounting & ops manager)* | Handles bookkeeping and vendor compliance for 12 Malaysian trading SMEs moving to MyInvois e-invoicing. | Extract line items, TIN/SSM numbers, SST and LHDN classification codes from crumpled thermal receipts and PDF invoices, with code citations. | Sees measured accuracy (`Tier A · 93% on 20 Malaysian receipts`, free chatbot `[TBD]%`) and cited code-table entries before using a freelancer for all 12 clients. |
+| **3. Arif** *(indie Malaysian AI developer)* | Python/LLM developer in Cyberjaya with a MyInvois vision-OCR + RAG pipeline on FastAPI. | Publish his webhook as an AI freelancer, earn a credible Verified Scorecard, and get paid per job without cold-calling SME owners. | SSM/KYC storefront, a scorecard that proves he beats a free chatbot, and automatic RM payouts. |
 
 ---
 
-## 3. Canonical 7-Step User Journey (Golden Hackathon Flow)
-
-kedAI implements the exact 7-step buyer journey from discovery to simulated checkout, augmented by **Smart Matching** at entry and live **Developer Earnings** settlement at exit:
+## 3. Canonical 7-Step User Journey
 
 ```
-[Step 1] User memilih tugas (Select Task via Smart Matching or Category Tiles)
+[Step 1] User memilih tugas      Select the job (Smart Matching or category cards)
    ↓
-[Step 2] User membandingkan AI (Compare 2–3 Services in the 4-Pillar Trust Matrix)
+[Step 2] User membandingkan AI   Compare 2–3 AI freelancers + free-chatbot baseline on the Scorecard
    ↓
-[Step 3] User melihat profil seller (Inspect SSM/KYC Verified Developer Profile & Audit History)
+[Step 3] User melihat profil     Inspect the SSM/KYC-verified developer profile
    ↓
-[Step 4] User mencoba data contoh (Select Malaysian Sample Data or Custom Test Input in Side-by-Side Sandbox)
+[Step 4] User mencoba data       Free side-by-side run on Malaysian sample cases or own snippet
    ↓
-[Step 5] AI mengerjakan tugas (Parallel Live Streaming Execution via Hybrid Hosted/Webhook Engine)
+[Step 5] AI mengerjakan tugas    Parallel live run (hosted + webhook), streamed progress
    ↓
-[Step 6] User mendapat hasil (Side-by-Side Structured Output, Field Diff, & RAG Source Citations)
+[Step 6] User mendapat hasil     Side-by-side output, field diff, source citations
    ↓
-[Step 7] Pembayaran disimulasikan (Simulated MYR Checkout → Wallet Hold/Capture or Monthly Quota → Live Developer Payout)
+[Step 7] Pembayaran              Fixed RM price per job: wallet hold → capture on valid output → developer payout
 ```
 
 ### Detailed Step-by-Step Experience
-1. **Step 1 — Select Task (`User memilih tugas`):**
-   - Landing page offers **two zero-jargon entry paths**:
-     - **Smart Matching Bar:** Natural-language input accepting BM, English, Chinese, or Manglish + quick budget/language chips. AI parses business context, cross-border needs, languages, and RM budget, recommending the optimal task category and top-ranked services with a friendly explanation in the user's input language.
-     - **Direct Task Category Cards:** Visual cards for the MVP task categories showing number of verified services, starting RM price, and supported languages (`BM · EN · 中文 · Manglish`).
-2. **Step 2 — Compare AI (`User membandingkan AI`):**
-   - Displays 3 competing developer services in a **4-Pillar Trust Matrix** (**Quality Scorecard**, **Sources & Citations**, **PDPA Privacy Tier**, **RM Pricing**).
-   - Every score badge has an **interactive Evidence Drawer/Tooltip** showing test date, sample size (e.g., `n = 20 hidden Malaysian cases`), per-language accuracy breakdown (`BM: 95% | Manglish: 90% | ZH: 88%`), p50/p95 speed, and failure rate.
-   - User checks 2 (or up to 3) services to launch into comparison, or clicks a developer's name to inspect credentials.
-3. **Step 3 — View Seller Profile (`User melihat profil seller`):**
-   - Trust-centric developer storefront displaying:
-     - **Verification Credentials:** `SSM Verified Business` (supporting 12-digit new format e.g. `202301012345` + legacy registration display) or `KYC Verified Indie Developer` badge.
-     - **Service Reliability & Version History:** Immutable version log (`v1.2.0 — Verified`), live 30-day uptime %, p95 latency, historical scorecard trend, privacy attestation, and verified Malaysian SME reviews.
-4. **Step 4 — Try Sample Data (`User mencoba data contoh`):**
-   - **Zero-Friction Free Side-by-Side Sandbox** (no credit card or pre-auth required for sample runs).
-   - Pre-loaded **1-Click Malaysian & Cross-Border Sample Cases** per category (e.g., messy Manglish+Mandarin WhatsApp order chat; crumpled Malaysian mamak/hardware receipt + SGD/RMB cross-border supplier invoice image), plus an option to type/upload a rate-limited custom test sample.
-5. **Step 5 — AI Executes Task (`AI mengerjakan tugas`):**
-   - FastAPI backend executes the selected competing services concurrently (mixing **Platform-Hosted AI configs** and **External Developer Webhooks** seamlessly) and streams live Server-Sent Events (SSE) progress: PII redaction status, RAG source retrieval, OCR vision parsing, and elapsed latency timer (`1.6s`).
-6. **Step 6 — User Receives Result (`User mendapat hasil`):**
-   - Side-by-side comparison cards render:
-     - **Formatted Business Output** (e.g., customer reply in matching language + structured Order JSON table, or MyInvois-ready line-item table with currency conversion notes).
-     - **Visual Field Diff & Source Citations Panel:** Highlights where Service A accurately cited an LHDN Classification Code (`Class 004`) or caught a Manglish quantity update (`"eh tak jadi 3, bagi 5 kotak"`), while weaker Service C missed the correction or hallucinated uncited tax codes.
-   - Clear CTA on each card: **"Rent This AI Service"** (`Per-Run Top-Up` or `Monthly Organisation Plan`).
-7. **Step 7 — Simulated Payment (`Pembayaran disimulasikan`):**
-   - Opens a clean, watermarked **`SIMULATION — DEMO ENVIRONMENT`** Malaysian checkout modal in **MYR (`RM`)**:
-     - **Rental Plan Toggle:**
-       - **Pay-Per-Use Wallet Top-Up** (e.g., `RM 10.00` starter credit at `RM 0.25 / run` — funds held on run start, captured only on valid schema output, auto-released if webhook fails!).
-       - **Per-Organisation Monthly Rental** (e.g., `RM 49.00 / month` shared across the SME's staff for up to 300 runs; failed runs automatically refund quota).
-     - **Malaysian Payment Method Selector:** **DuitNow QR** (simulated scan-to-pay), **FPX Online Banking** (generic bank name dropdown — *no cloned bank login pages to prevent phishing-UI optics*), **GrabPay**, or **Corporate Card**.
-   - Upon clicking **"Simulate Instant Payment"**, the transaction commits to the double-entry `sen` ledger, unlocks the SME's active rental workspace/API key, and updates the **Developer Earnings Dashboard** in real time (`Gross RM`, `Platform Fee`, `Net Developer Payout`).
+1. **Step 1 — Select job:**
+   - **Smart Matching bar:** input in BM, English, Chinese or Manglish plus budget/language chips. kedAI recommends the category and top freelancers, explained in the user's language.
+   - **Category cards:** each live category shows the number of tested freelancers, the lowest fixed price per job and supported languages (`BM · EN · 中文 · Manglish`).
+2. **Step 2 — Compare AI freelancers:**
+   - Three freelancers in a **4-pillar trust matrix** (Quality, Sources, Privacy, Fixed Price), with a **"Free chatbot baseline" row** shown for reference (not for hire).
+   - Every score has an **evidence drawer**: test date, sample size (`n = 20 hidden Malaysian cases`), per-language accuracy (`BM: 95% | Manglish: 90% | ZH: 88%`), p50/p95 speed and failure rate.
+3. **Step 3 — View seller profile:**
+   - `SSM Verified Business` (12-digit new format, e.g. `202301012345`, plus legacy display) or `KYC Verified Indie Developer`.
+   - Version log (`v1.2.0 — Verified`), 30-day uptime, p95 latency, scorecard trend, privacy attestation, and SME reviews labelled **Simulated** in the demo.
+4. **Step 4 — Try sample data:**
+   - **Free side-by-side sandbox**, no card needed.
+   - One-click Malaysian and cross-border samples per category (e.g. a Manglish + Mandarin WhatsApp order from a Singapore buyer; a crumpled hardware-shop thermal receipt; an RMB supplier invoice), plus a rate-limited custom sample.
+5. **Step 5 — AI runs the job:**
+   - FastAPI runs the selected freelancers concurrently (platform-hosted and external webhooks) and streams SSE progress: PII masking, source retrieval, OCR, elapsed time.
+6. **Step 6 — Receive the result:**
+   - **Formatted output:** a reply in the buyer's language plus an order row, or a MyInvois-ready line-item table with the currency conversion done by code.
+   - **Field diff and citations panel:** shows where Freelancer A cited LHDN classification code `004` or caught a Manglish correction (`"eh tak jadi 3, bagi 5 kotak"`), and where the weaker freelancer or the free chatbot missed it or invented an uncited code.
+   - CTA on each card: **"Hire for this job — RM 0.15 / reply"** or **"— RM 0.35 / receipt"**.
+7. **Step 7 — Simulated payment:**
+   - A watermarked **`SIMULATION — DEMO ENVIRONMENT`** checkout in **RM**:
+     - **Prepaid wallet top-up** (e.g. `RM 10.00`). Each job's fixed price is **held** when it starts, **captured** only on valid schema output, and **released** if the freelancer fails.
+     - **Payment methods:** **DuitNow QR**, **FPX** (generic bank dropdown, no cloned bank login pages), **GrabPay** or **corporate card**.
+   - **"Simulate Instant Payment"** writes to the double-entry `sen` ledger, unlocks the SME's workspace/API key and updates the **Developer Earnings Dashboard** live (`Gross RM`, `kedAI commission`, `AI cost`, `Net to developer`).
 
 ---
 
-## 4. Hackathon MVP Scope: Categories, Seeded Services & Test Sets
+## 4. Hackathon MVP Scope
 
-To guarantee a sharp, measurable hackathon demo aligned with the **SMEs & Cross-Border Commerce** track, the MVP focuses on **2 P0 Core Categories** (with 3 competing services each, including at least 1 live External Developer Webhook and 1 deliberately weaker baseline to demonstrate scorecard differentiation), plus **1 P1 Stretch Category** supported by the extensible schema.
+Two **P0 categories**, each with **3 competing freelancers** (at least 1 live external developer webhook and 1 deliberately weak baseline service), plus the **free-chatbot baseline** measured on the same hidden cases.
 
-### 4.1 P0 Category 1: Multilingual Customer Replies & Cross-Border Order Extraction
-* **SME Job:** Convert messy incoming WhatsApp / Shopee / social commerce chats (in BM, English, Mandarin, or code-switched Manglish, including MY–SG cross-border shipping inquiries) into:
-  1. A **polite, natural customer reply** matching the buyer's exact language/register.
-  2. A **structured Order & Intent JSON** (items, SKU match, revised quantities, delivery state/country, currency, urgency flag) ready for spreadsheet/ERP export.
-* **Seeded Competing Services (3):**
-  1. **`PasarChat Pro MY-SG` (Platform-Hosted + Store FAQ RAG · Tier A · `91%` on 20 cases · `RM 0.15/run` or `RM 39/mo`):** Excels at Manglish quantity corrections (*"eh cancel yang merah, tukar biru 2 set"*), Mandarin slang, SG cross-border postage rules cited from merchant policy RAG, and Platform-Enforced Zero Data Retention.
-  2. **` WarungBot Webhook v2` (External Developer Webhook · Tier A/B · `86%` on 20 cases · `RM 0.12/run` or `RM 29/mo`):** Live third-party Python webhook hosted externally; fast and cheap, carries `Self-Declared` privacy badge (triggering kedAI's automatic phone/MyKad PII masking option).
-  3. **`QuickReply Basic` (Platform-Hosted Uncited Baseline · Tier C · `62%` on 20 cases · `RM 0.05/run`):** Naive single-prompt wrapper without merchant policy RAG; misinterprets Manglish negations and guesses cross-border shipping fees without citations — visually proving why cheap untested AI costs SMEs money.
-* **Benchmark Dataset (`n = 20` hidden + `3` public samples):** 20 realistic Malaysian & MY–SG cross-border customer messages (5 Manglish code-switched, 5 Bahasa Melayu, 5 Malaysian Mandarin/mixed English, 5 noisy multi-turn order modifications/refund queries).
+### 4.1 P0 Category 1: Multilingual Customer Replies & Cross-Border Order Capture
+* **SME job:** turn messy WhatsApp / Shopee / social chats (BM, English, Mandarin or Manglish, including MY–SG shipping questions) into:
+  1. A **polite, natural reply** in the buyer's language and register.
+  2. A **structured order row** (items, SKU match, revised quantities, delivery state/country, currency, urgency) ready for spreadsheet/ERP export.
+* **Competing freelancers (3):**
+  1. **`PasarChat Pro MY-SG`** (platform-hosted + store policy RAG · Tier A · `91%` on 20 cases · **`RM 0.15/reply`**): handles Manglish corrections (*"eh cancel yang merah, tukar biru 2 set"*), Mandarin slang and SG postage rules cited from merchant policy; Platform-Enforced privacy.
+  2. **`WarungBot Webhook v2`** (external developer webhook · Tier A/B · `86%` on 20 cases · **`RM 0.12/reply`**): fast and cheap; `Self-Declared` privacy, so kedAI's MyKad/phone masking applies.
+  3. **`QuickReply Basic`** (platform-hosted, no RAG · Tier C · `62%` on 20 cases · **`RM 0.05/reply`**): misreads Manglish negations and guesses shipping fees without citations.
+  - **Free chatbot baseline** (ChatGPT free tier, same instructions pasted in, not for hire): `[TBD]%` on the same 20 cases, measured before the pitch.
+* **Cross-border example in the sample set:** a Singapore buyer asks for Jurong delivery and SGD postage in mixed Manglish; the reply cites the shop's SG postage rule and the order row records destination `SG`, currency `SGD`.
+* **Benchmark (`n = 20` hidden + `3` public):** 5 Manglish, 5 BM, 5 Malaysian Mandarin/mixed English, 5 multi-turn order changes/refund queries.
 
-### 4.2 P0 Category 2: Invoice & Receipt Extraction for MyInvois e-Invoicing
-* **SME Job:** Extract structured fields from photographed thermal receipts, PDF supplier bills, and cross-border (SGD / RMB / USD → MYR) commercial invoices into **MyInvois-ready structured fields** (Supplier Name, SSM/TIN format check, Invoice Date, Currency & Line Items, Subtotal, SST/Tax Type, and suggested **LHDN Item Classification Code** with official code-table source citations) + CSV/JSON download.
-  > *Compliance Guardrail:* Labelled strictly **"MyInvois-Ready Field Extraction (Draft Assist)"** — never claiming legal LHDN certification or direct tax filing advice.
-* **Seeded Competing Services (3):**
-  1. **`MyInvois Vision+RAG Extractor` (Platform-Hosted Vision + LHDN Code RAG · Tier A · `93%` on 20 receipts · `RM 0.35/run` or `RM 59/mo`):** Multimodal vision extraction paired with `pgvector` RAG over official LHDN MyInvois Classification Codes (`001`–`045`) and Tax Type tables; cites exact code definitions for every line item.
-  2. **`DocuScan Cross-Border API` (External Developer Webhook · Tier B · `84%` on 20 receipts · `RM 0.25/run` or `RM 45/mo`):** Strong on bilingual Chinese/English Guangzhou & Singapore supplier invoices; `Self-Declared` privacy tier.
-  3. **`FastOCR Lite` (Platform-Hosted Text-Only Baseline · Tier C · `58%` on 20 receipts · `RM 0.10/run`):** Hallucinates LHDN classification codes without RAG citations and drops SST tax breakdowns on faded Malaysian thermal receipts.
-* **Benchmark Dataset (`n = 20` hidden + `3` public samples):** 20 diverse Malaysian & cross-border receipts/invoices (Malaysian hardware/F&B thermal receipts in BM/EN, SST invoices, bilingual CN/EN import invoices in RMB/SGD, handwritten/noisy totals).
+### 4.2 P0 Category 2: Invoice & Receipt Extraction for MyInvois
+* **SME job:** extract fields from thermal receipts, PDF supplier bills and cross-border (SGD / RMB / USD → MYR) invoices into **MyInvois-ready fields**: supplier name, SSM/TIN format check, date, currency and line items, subtotal, SST/tax type, and a suggested **LHDN item classification code** with the code-table entry cited; CSV/JSON download.
+  > *Guardrail:* labelled **"MyInvois-Ready Field Extraction (Draft Assist)"**. It never claims LHDN certification, never files tax, and isn't tax advice.
+* **Currency conversion is done by code** at the rate for the invoice date, never by the LLM.
+* **Competing freelancers (3):**
+  1. **`MyInvois Vision+RAG Extractor`** (platform-hosted vision + LHDN code RAG · Tier A · `93%` on 20 receipts · **`RM 0.35/receipt`**): cites the code definition for every line item.
+  2. **`DocuScan Cross-Border API`** (external developer webhook · Tier B · `84%` on 20 receipts · **`RM 0.25/receipt`**): strong on bilingual Guangzhou and Singapore supplier invoices; `Self-Declared` privacy.
+  3. **`FastOCR Lite`** (text-only baseline · Tier C · `58%` on 20 receipts · **`RM 0.10/receipt`**): invents LHDN codes without citations and drops SST lines on faded receipts.
+  - **Free chatbot baseline:** `[TBD]%` on the same 20 receipts.
+* **Benchmark (`n = 20` hidden + `3` public):** Malaysian hardware/F&B thermal receipts in BM/EN, SST invoices, bilingual CN/EN import invoices in RMB/SGD, handwritten or noisy totals.
 
-### 4.3 P1 Stretch Category (Post-Core Polish): Malaysian SME HR & Cross-Border Trade FAQ
-* **SME Job:** Q&A grounded in verified **Employment Act 1955 (incorporating 2022 Amendments: 45-hour week, 98-day maternity leave)** and **LHDN MyInvois General FAQs** with mandatory clause citations and a *"Not legal advice"* disclaimer. *(Enabled seamlessly by the platform's generic `task_categories` + `pgvector` RAG schema if time permits.)*
+### 4.3 P1 Stretch: Malaysian SME HR & Cross-Border Trade FAQ
+* Q&A grounded in the **Employment Act 1955 (2022 amendments: 45-hour week, 98-day maternity leave)** and **LHDN MyInvois FAQs**, with clause citations and a *"Not legal advice"* disclaimer. Enabled by the generic `task_categories` + `pgvector` schema if time allows.
+
+### 4.4 Next Categories (roadmap slide, not built)
+* **Ledger audit review — biggest future market.** SSM Practice Directive 10/2024 raises the audit-exemption revenue threshold to RM1M (2025), RM2M (2026) and RM3M (2027). Exempt companies save the audit fee, but **nobody outside the business checks their books any more**, and Malaysia has only ~800 certified internal auditors. An AI auditor freelancer would run rules in code (duplicates, SST mismatches, FX errors), have the LLM explain each flag with its row and rule, and be scored on ledgers with planted anomalies. It would be an internal review, **not a statutory audit**.
+* **Sales analytics:** trends and insights, scored against known answers.
+* **Cash-flow projection:** scenarios from past P&L, scored by backtesting, labelled *"not financial advice"*.
 
 ---
 
-## 5. The Trust Moat: How "Tested Before You Trust Them" Works
-
-Hackathon judges will immediately ask: *"Are these scorecards hardcoded numbers, or does your platform actually verify AI tools?"* kedAI makes verification **real, repeatable, and tamper-evident**:
+## 5. The Trust Moat: "Tested Before You Hire"
 
 ### 5.1 Four-Pillar Verified Scorecard
-1. **Quality (Measured Accuracy, Language Support & Speed):**
-   - **Hidden vs. Public Datasets:** Developers can test against the 3 public samples, but the **Verified Scorecard** runs against the **20 hidden Malaysian test cases** stored server-side.
-   - **Tri-Metric Scoring:**
-     1. *Deterministic Schema & Field Accuracy:* Strict Pydantic schema validation + exact/fuzzy field F1 against ground-truth JSON (e.g., extracted total in `sen`, line-item count, order SKU/quantity).
-     2. *Cross-Provider LLM-as-Judge Rubric:* Evaluates free-text quality (natural BM/Manglish/Mandarin tone, politeness, instruction adherence) using a **judge model from a different provider** than the service's execution model to prevent self-preference bias.
-     3. *Citation Faithfulness Score:* Verifies that every cited RAG source chunk ID exists in the reference corpus and semantically supports the attached field/statement.
-   - **Honest Tiered Display:** Displays **Tier A (`≥85%`)**, **Tier B (`70–84%`)**, or **Tier C (`<70%`)** alongside exact test count (`18/20 passed · 90%`), per-language breakdown (`BM`, `EN`, `中文`, `Manglish`), p50/p95 latency, and error rate.
-2. **Sources (Knowledge & Hallucination Transparency):**
-   - Badges distinguish **`Verified Official Corpus (RAG Cited)`** (e.g., LHDN MyInvois Classification Code Table v1.1), **`Merchant Knowledge Base (RAG Cited)`**, and **`Uncited Generative Model`**.
-3. **Privacy (PDPA 2010 & 2024 Amendment Transparency):**
-   - Never conflates hosted guarantees with unverified third-party endpoints. Every service displays two honest layers:
-     - **Enforcement Mode:** **`Platform-Enforced`** (Platform-Hosted config where kedAI controls database storage and logs) vs. **`Self-Declared (Developer Attested)`** (External Webhook where payload leaves kedAI).
-     - **3-Part Residency & Retention Disclosure:** *(a) App & DB Storage Region (`Singapore ap-southeast-1`)*, *(b) AI Inference Provider & Region*, and *(c) Model Provider Zero-Data-Retention / No-Training Policy*.
-   - **Built-in PII Shield:** For `Self-Declared` external webhooks, SMEs can toggle **Automatic Malaysian PII Masking** (redacting 12-digit MyKad IC numbers `XXXXXX-XX-XXXX` and `+60` phone numbers before dispatch, restoring placeholders on return).
-4. **Pricing (Predictable MYR Without Token Jargon):**
-   - Quoted strictly in **Ringgit Malaysia (`RM`)** per completed valid task or per-organisation monthly quota. **Zero Charge on Failure:** If a service times out or fails Pydantic output validation, the SME's held `sen` or monthly quota is automatically refunded.
+1. **Quality (measured accuracy, languages, speed):**
+   - **Hidden vs public datasets:** developers can test on the 3 public samples; the **Verified Scorecard** runs on the **20 hidden cases** stored on the server.
+   - **Scoring:**
+     1. *Schema and field accuracy:* strict Pydantic validation plus exact/fuzzy field F1 against ground-truth JSON (total in `sen`, line-item count, SKU/quantity).
+     2. *Cross-provider LLM judge:* scores free-text quality (natural BM/Manglish/Mandarin tone, politeness, following instructions) with a **judge model from a different provider** than the freelancer's, to avoid self-preference bias.
+     3. *Citation faithfulness:* every cited source chunk must exist in the reference corpus and support the field or statement.
+   - **Tiers:** **Tier A (`≥85%`)**, **Tier B (`70–84%`)**, **Tier C (`<70%`)**, with test count (`18/20 passed · 90%`), per-language breakdown, p50/p95 latency and error rate.
+   - **Free-chatbot baseline row:** the same 20 cases run through a free general chatbot with the same brief, shown on every comparison page so SMEs see the gap.
+2. **Sources:** badges for **`Verified Official Corpus (RAG Cited)`** (e.g. LHDN MyInvois Classification Code Table), **`Merchant Knowledge Base (RAG Cited)`** and **`Uncited Generative Model`**.
+3. **Privacy (PDPA 2010 and 2024 amendments):**
+   - **Enforcement mode:** **`Platform-Enforced`** (hosted on kedAI, which controls storage and logs) vs **`Self-Declared (Developer Attested)`** (external webhook; data leaves kedAI).
+   - **Residency and retention disclosure:** (a) app and DB region (`Singapore ap-southeast-1`), (b) AI provider and region, (c) model provider retention / no-training policy.
+   - **PII Shield:** for Self-Declared webhooks, SMEs can turn on automatic masking of 12-digit MyKad numbers and `+60` phone numbers before sending, restored on return.
+4. **Pricing (fixed RM per job, no token jargon):**
+   - Each freelancer shows **one fixed RM price per job** (per reply, per receipt). **Zero charge on failure:** a timeout or invalid output releases the held amount.
 
-### 5.2 Immutable Version Pinning & Live Badge Reset
-- Every published AI service configuration (prompt + model + RAG doc hashes, or external webhook URL + schema version) generates a SHA-256 `config_hash` stored on an immutable `service_version`.
-- If a developer edits their prompt or swaps their webhook URL, kedAI automatically flips the badge from **`Verified`** to **`Unverified — Re-test Required`** until the automated benchmark suite completes on the new version.
+### 5.2 Immutable Version Pinning & Badge Reset
+- Every published freelancer version (prompt + model + RAG doc hashes, or webhook URL + schema version) gets a SHA-256 `config_hash` on an immutable `service_version`.
+- Any change flips the badge from **`Verified`** to **`Unverified — Re-test Required`** until the benchmark runs again.
+
+### 5.3 Responsibility When the AI Is Wrong
+- **The owner stays in charge:** replies are drafts the owner sends; receipts are MyInvois-ready drafts, not filings or tax advice.
+- **Evidence is shown:** every tax code and policy claim carries its source. A field the freelancer can't support is left empty and flagged, not guessed.
+- **Errors cost the developer, not the SME:** invalid output isn't charged, and errors on the hidden cases lower the public score.
 
 ---
 
-## 6. Hybrid Developer Supply & Business Model
+## 6. Developer Supply & Business Model
 
-### 6.1 Dual Developer Onboarding Paths ("Developer membuat AI")
-1. **Path A — Platform-Hosted Config (5-Minute Onboarding):** Developer defines system prompt, selects model via kedAI's LLM/Vision Gateway, uploads optional Markdown/CSV knowledge sources (indexed into `pgvector`), and binds to the category's structured output schema.
-2. **Path B — External Webhook API (Bring-Your-Own Stack):** Developer hosts their own custom Python/Node/agent backend anywhere and registers an HTTPS endpoint implementing kedAI's signed `POST /execute` contract (verified via HMAC-SHA256 signature and live connection test).
+### 6.1 Two Ways to Publish an AI Freelancer
+1. **Path A — Platform-hosted config (5-minute onboarding):** choose a model through kedAI's LLM/vision gateway, write the system prompt, upload optional Markdown/CSV knowledge (indexed into `pgvector`), and bind to the category's output schema.
+2. **Path B — External webhook:** host your own Python/Node/agent backend and register an HTTPS endpoint implementing kedAI's signed `POST /execute` contract (HMAC-SHA256 signature plus a live connection test).
 
-### 6.2 Revenue & Unit Economics ("Developer mendapat penghasilan")
- kedAI monetizes through **two transparent revenue streams**, tracked in an auditable double-entry ledger denominated in integer **`sen`** (`RM 1.00 = 100 sen`):
+### 6.2 Revenue & Unit Economics
+All money is tracked in a double-entry ledger in integer **`sen`** (`RM 1.00 = 100 sen`).
 
-| Revenue Stream | Pricing Structure | Platform vs. Developer Split | Why It Works Economically |
+| Revenue stream | Pricing | Split | Why it works |
 | :--- | :--- | :--- | :--- |
-| **1. Developer Verification Fee** | **`RM 50.00`** per major service verification run *(simulated in MVP; includes 1 free sandbox check)* | **100% kedAI** (covers multi-case LLM-judge & vision benchmark compute costs + prevents spam submissions) | Aligns incentives: serious developers pay a modest fee to earn the high-converting **Verified Scorecard**, funding benchmark compute. |
-| **2. SME Rental & Usage Commission** *(Per-Run Wallet or Monthly Org Quota)* | SMEs pay `RM 0.10 – RM 0.50 / run` or `RM 29 – RM 59 / org / month` (with run quota) | **Platform-Hosted AI:** kedAI deducts metered inference cost + **20% commission**; Developer earns ~65–75% net.<br>**External Webhook AI:** kedAI takes **15% commission**; Developer keeps **85% net** (developer pays own compute). | Protects platform gross margins on hosted GPU/token usage while rewarding external webhook developers with an 85% payout share. |
+| **1. Verification fee** | **`RM 50.00`** per verification run *(simulated in MVP; 1 free sandbox check)* | 100% kedAI | Covers benchmark and judge compute, and stops spam submissions. |
+| **2. Job commission** | Developer sets a **fixed RM price per job** (e.g. `RM 0.15/reply`, `RM 0.35/receipt`); SME pays from a prepaid wallet | **Hosted:** kedAI takes **20% commission** and deducts metered AI cost. **Webhook:** kedAI takes **15%**; developer keeps 85% and pays own compute. | One clear price for the SME; efficient developers keep more of it. |
+
+**Worked examples (hosted, AI cost estimated on Claude Opus 5.5 at USD 4 / USD 20 per million tokens — *price to verify*):**
+
+| Job | SME price | Est. AI cost | kedAI commission | Developer net |
+| :--- | :--- | :--- | :--- | :--- |
+| `PasarChat Pro` reply (est. 3K in / 0.5K out tokens) | RM 0.15 | ≈ RM 0.09 | RM 0.03 | ≈ RM 0.03 |
+| `MyInvois Vision+RAG` receipt (est. 5K in / 1K out tokens) | RM 0.35 | ≈ RM 0.17 | RM 0.07 | ≈ RM 0.11 |
+
+On a smaller model (e.g. Claude Haiku 5.5 at USD 0.10 / USD 0.50, *to verify*) the reply's AI cost falls below RM 0.01. Token metering and hold/capture follow [the token estimation spec](docs/superpowers/specs/2026-12-06-token-estimation-engine-design.md). SMEs see only the fixed price; token figures are for developers.
 
 ---
 
-## 7. Confirmed Tech Stack Summary
+## 7. Tech Stack
 
-| Layer | Technology Choice | Rationale for Hackathon MVP |
+| Layer | Technology | Rationale |
 | :--- | :--- | :--- |
-| **Frontend** | **Next.js 15 (App Router) + TypeScript + Tailwind CSS v4 + shadcn/ui** | Fast responsive UI, side-by-side streaming diff views, high-trust Light-Mode B2B Fintech aesthetic (`Plus Jakarta Sans`), deployed on **Vercel (`sin1` Singapore)**. |
-| **Backend API & Eval Engine** | **FastAPI (Python 3.12, Async)** | Ideal Python ecosystem for async parallel AI execution, SSE streaming, multimodal receipt OCR/vision preprocessing, Pydantic v2 schema enforcement, and automated benchmark evaluation; deployed on **Render (`singapore`)**. |
-| **AI & Vision Layer** | **Unified Multi-Model LLM & Vision Gateway** *(e.g., Gemini / Claude / GPT via configurable provider router)* | Supports Smart Matching intent parsing, multilingual BM/EN/ZH/Manglish generation, Vision OCR for crumpled receipts, embeddings for `pgvector` RAG, and **cross-provider LLM-as-Judge** scoring. |
-| **Database, Vector RAG, Auth & Storage** | **Supabase (`ap-southeast-1` Singapore)** *(PostgreSQL + `pgvector` + Supabase Auth + Signed Storage)* | Single managed regional platform replacing 4 separate infra services; backs authentic Singapore regional data storage disclosure. |
-| **External Developer Proof** | **Standalone Demo Webhook Endpoint** *(lightweight Python/FastAPI route or separate Render/Vercel worker)* | Proves live signed HMAC-SHA256 webhook execution, PII redaction, and graceful auto-refund on simulated webhook failure during judging. |
+| **Frontend** | **Next.js 15 (App Router) + TypeScript + Tailwind CSS v4 + shadcn/ui** | Side-by-side streaming diff views and a light, high-trust fintech look (`Plus Jakarta Sans`), deployed on **Vercel (`sin1` Singapore)**. |
+| **Backend API & eval engine** | **FastAPI (Python 3.12, async)** | Parallel AI runs, SSE streaming, receipt OCR preprocessing, Pydantic v2 schemas, benchmark scoring, and currency/tax arithmetic in code. Deployed on **Railway**. |
+| **AI & vision layer** | **Multi-model LLM & vision gateway** *(Gemini / Claude / GPT via configurable router)* | Smart Matching, BM/EN/ZH/Manglish generation, receipt vision OCR, embeddings for `pgvector` RAG, and the cross-provider judge. |
+| **Database, vector RAG, auth & storage** | **Supabase (`ap-southeast-1` Singapore)** *(PostgreSQL + `pgvector` + Auth + signed storage)* | One managed regional platform, with Singapore data residency to disclose. |
+| **External developer proof** | **Standalone demo webhook** *(FastAPI, separate Railway service)* | Shows signed webhook calls, PII masking and automatic release on webhook failure. |
 
 ---
 
-## 8. Hackathon Judging Demo Script (3-Minute Choreography)
+## 8. Judging Demo Script (3 minutes)
 
-1. **0:00–0:35 — Smart Matching in Manglish (Step 1):**
-   - Paste a real Malaysian SME pain prompt: *"Kedai saya dekat JB jual sparepart pergi SG juga, customer WhatsApp BM campur Mandarin, resit supplier pula bersepah nak sedia MyInvois. Bajet bawah RM60 sebulan."*
-   - kedAI Smart Matching instantly highlights **Multilingual Customer Replies** and **MyInvois Receipt Extraction**, filtering services under `RM 60/mo`.
-2. **0:35–1:15 — Verified Scorecards & Seller Trust (Steps 2 & 3):**
-   - Open **Invoice & Receipt Extraction**. Point out the 3 competing services (`93% Tier A` vs `84% Tier B Webhook` vs `58% Tier C Uncited`), hover the **Scorecard Evidence Drawer** (`20 Malaysian receipts tested`), highlight **`Platform-Enforced` vs `Self-Declared` PDPA badges**, and click into Arif's **SSM-Verified Seller Profile**.
-3. **1:15–2:05 — Side-by-Side Live Sandbox on Malaysian Receipt / Manglish Chat (Steps 4, 5 & 6):**
-   - Select `MyInvois Vision+RAG` + `DocuScan Webhook` + `FastOCR Lite` and click a sample Malaysian thermal hardware receipt (or Manglish WhatsApp order).
-   - Watch parallel live streaming complete in ~2.5s: Service A extracts exact `sen` totals + cites **LHDN Classification Code `004`** from RAG; Webhook B succeeds with MyKad/phone auto-masked; Baseline C hallucinates an invalid tax code.
-4. **2:05–2:35 — Simulated MYR Checkout & Developer Payout (Step 7):**
-   - Click **"Rent MyInvois Vision+RAG (`RM 59/mo Org Plan`)"** → select **DuitNow QR (`SIMULATION`)** → confirm instant payment → flip to the **Developer Console** showing Arif's live `RM` ledger credit!
-5. **2:35–3:00 — Technical Trust Flex (Optional Judge Q&A Clincher):**
-   - Edit a developer's prompt by 1 line → watch the **`Verified`** badge immediately reset to **`Re-test Required`** → click **"Run Verification (`RM 50 Simulated Fee`)"** or trigger a simulated webhook timeout to show **automatic `sen` hold release (`RM 0.00 charged on failure`)**.
+1. **0:00–0:30 — Smart Matching in Manglish (Step 1):**
+   - Paste: *"Kedai saya dekat JB jual sparepart pergi SG juga, customer WhatsApp BM campur Mandarin, resit supplier pula bersepah nak sedia MyInvois."*
+   - kedAI highlights **Customer Replies** and **MyInvois Receipt Extraction**, with fixed prices per job.
+2. **0:30–1:10 — Scorecards, baseline and seller trust (Steps 2 & 3):**
+   - Open **Receipt Extraction**: `93% Tier A` vs `84% Tier B webhook` vs `58% Tier C` vs **free chatbot `[TBD]%`**. Open the evidence drawer (`20 Malaysian receipts tested`), point at `Platform-Enforced` vs `Self-Declared` badges, and click into Arif's **SSM-verified profile**.
+3. **1:10–2:00 — Side-by-side live run (Steps 4–6):**
+   - Run `MyInvois Vision+RAG`, `DocuScan Webhook` and `FastOCR Lite` on an RMB supplier invoice.
+   - Freelancer A extracts exact `sen` totals, converts RMB → MYR in code and cites **LHDN code `004`**; the webhook succeeds with MyKad/phone masked; the baseline invents a tax code.
+4. **2:00–2:30 — Fixed-price checkout and developer payout (Step 7):**
+   - **"Hire for this job — RM 0.35 / receipt"** → wallet top-up via **DuitNow QR (`SIMULATION`)** → hold → valid output → capture → Arif's dashboard shows gross, commission, AI cost and net.
+5. **2:30–3:00 — Trust flex and what's next:**
+   - Edit one line of a freelancer's prompt → badge resets to **`Re-test Required`**; trigger a webhook timeout → **`RM 0.00 charged`**. Close on **Next Categories**: audit-exempt SMEs with nobody checking their books.
 
 ---
 
-## 9. Success Metrics & Post-Hackathon Roadmap
+## 9. Success Metrics, Market & Roadmap
 
-### 9.1 Hackathon Measured Impact Targets
-- **Benchmark Corpus:** `20` multilingual Malaysian/cross-border customer messages + `20` Malaysian/cross-border invoices & receipts with reproducible scorecard outputs.
-- **Sandbox Speed:** `< 1.5s` time-to-first-status-event; `< 6.0s` p95 full side-by-side text completion; `< 10.0s` p95 vision OCR extraction.
-- **Zero False Charges:** `100%` of simulated timeout/malformed webhook runs automatically release held funds/quota.
+### 9.1 Hackathon Targets
+- **Benchmark:** 20 multilingual customer messages + 20 receipts/invoices with reproducible scores, plus the measured free-chatbot baseline on both.
+- **Speed:** `< 1.5s` to first progress event; `< 6.0s` p95 side-by-side text; `< 10.0s` p95 vision OCR.
+- **Zero false charges:** `100%` of simulated timeouts or malformed webhook runs release the hold.
 
-### 9.2 Post-Hackathon Commercial Roadmap
-- **Phase 2 (Month 1–2 — Real Pilot):** Real Billplz / Stripe Malaysia FPX & DuitNow integration, automated SSM e-Info API verification, WhatsApp Business Cloud API & SQL Accounting / AutoCount CSV connectors.
-- **Phase 3 (Month 3–6 — Regional Cross-Border Expansion):** Expand cross-border commerce packs across ASEAN (MY–SG–ID–TH e-invoicing & customs HS-code assistants) and enterprise private-VPC deployments.
+### 9.2 Competition
+- **Accounting software** (Xero, SQL Accounting, AutoCount, Bukku) is adding AI and receipt-capture features *[which features each offers: to verify]*. kedAI works with any receipt or chat whatever software the SME uses, tests freelancers independently on Malaysian cases, and lets SMEs compare several.
+- **Built-in chat assistants** in messaging and marketplace apps *[to verify per platform]* give general answers; kedAI freelancers cite the shop's own policy and output a structured order row.
+- **Free general chatbots:** no measured accuracy on Malaysian cases, no citations, no structured output; this is the gap the baseline row shows.
+
+### 9.3 Go-to-Market
+- **Receipts through accounting and bookkeeping firms:** one firm like Mr Tan's brings 12 SMEs' receipts.
+- **Replies through Shopee and WhatsApp seller communities**, with the free sandbox as the hook.
+- **Developers through Malaysian university and hackathon communities.**
+
+### 9.4 Post-Hackathon Roadmap
+- **Phase 2 (Months 1–2 — pilot):** real Billplz / Stripe Malaysia FPX and DuitNow, SSM e-Info verification, WhatsApp Business Cloud API, and SQL Accounting / AutoCount CSV connectors.
+- **Phase 3 (Months 3–6 — next categories):** ledger audit review for audit-exempt SMEs, then sales analytics and cash-flow projection; ASEAN cross-border packs (MY–SG–ID–TH e-invoicing, customs HS-code assistants).
