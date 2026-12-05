@@ -3,21 +3,79 @@
 @theme {
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --color-background: #f8fafc;
-  --color-card: #ffffff;
-  --color-border: #e2e8f0;
-  --color-foreground: #1e293b;
-  --color-muted: #475569;
-  --color-primary: #2563eb;
-  --color-primary-soft: #dbeafe;
-  --color-accent: #c2410c;
-  --color-accent-hover: #9a3412;
-  --color-tier-a: #15803d;
-  --color-tier-a-bg: #dcfce7;
-  --color-warning: #b45309;
-  --color-warning-bg: #fef3c7;
-  --color-danger: #dc2626;
-  --color-danger-bg: #fee2e2;
+
+  /* Brand: Navy #14213D (base) + Cream #F4EDE0 */
+  --color-navy-950: #0b1426;
+  --color-navy-900: #14213d;
+  --color-navy-800: #1d2d52;
+  --color-navy-700: #2a3d68;
+  --color-navy-600: #3b5080;
+  --color-navy-500: #55688f;
+  --color-navy-400: #8793ad;
+  --color-navy-300: #b6bdce;
+  --color-cream-50: #fbf8f1;
+  --color-cream-100: #f4ede0;
+  --color-cream-200: #eadfca;
+  --color-cream-300: #dccdb0;
+  --color-gold-400: #d9a441;
+  --color-gold-500: #c08a2b;
+  --color-gold-600: #a35f12;
+  --color-gold-700: #7f490a;
+
+  --color-background: #f4ede0;
+  --color-card: #fbf8f1;
+  --color-border: #ddd0b8;
+  --color-foreground: #14213d;
+  --color-muted: #475069;
+  --color-primary: #14213d;
+  --color-primary-soft: #e6dac2;
+  --color-accent: #a35f12;
+  --color-accent-hover: #7f490a;
+  --color-tier-a: #166534;
+  --color-tier-a-bg: #dcefd9;
+  --color-warning: #9a5b0c;
+  --color-warning-bg: #f6e7c1;
+  --color-danger: #b42318;
+  --color-danger-bg: #f6d9d3;
+  --color-ink: #14213d;
+  --color-ink-2: #1d2d52;
+  --color-violet: #2a3d68;
+  --color-white: #fbf8f1;
+
+  /* Remap default Tailwind palettes onto navy / cream */
+  --color-slate-50: #f8f3e8;
+  --color-slate-100: #efe6d3;
+  --color-slate-200: #e2d6bd;
+  --color-slate-300: #bcc3d3;
+  --color-slate-400: #9aa3b8;
+  --color-slate-500: #5f6a86;
+  --color-slate-600: #475069;
+  --color-slate-700: #2f3c5c;
+  --color-slate-800: #1d2d52;
+  --color-slate-900: #14213d;
+  --color-blue-50: #efe6d2;
+  --color-blue-100: #d5dbe8;
+  --color-blue-200: #dccdb0;
+  --color-blue-500: #3b5080;
+  --color-blue-600: #2a3d68;
+  --color-blue-700: #1d2d52;
+  --color-violet-500: #3b5080;
+  --color-violet-600: #2a3d68;
+  --color-indigo-500: #3b5080;
+  --color-sky-500: #55688f;
+  --color-sky-600: #3b5080;
+  --color-purple-600: #1d2d52;
+  --color-cyan-500: #55688f;
+  --color-orange-600: #a35f12;
+  --color-amber-400: #d9a441;
+  --color-amber-500: #c08a2b;
+  --color-amber-600: #a35f12;
+  --color-emerald-50: #e8f1e1;
+  --color-emerald-200: #b9d6ae;
+  --color-emerald-400: #6fbf73;
+  --color-emerald-500: #3f9a52;
+  --color-teal-600: #2a3d68;
+  --color-fuchsia-500: #a35f12;
   --breakpoint-xs: 30rem;
 }
 
@@ -31,9 +89,9 @@ body { background: var(--color-background); color: var(--color-foreground); font
 @layer components {
   .card { @apply rounded-2xl border border-border bg-card shadow-sm; }
   .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer; }
-  .btn-primary { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer bg-primary text-white hover:bg-blue-700; }
-  .btn-cta { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer bg-accent text-white hover:bg-accent-hover; }
-  .btn-ghost { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer border border-border bg-white text-foreground hover:bg-slate-50; }
+  .btn-primary { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer bg-primary text-cream-50 hover:bg-navy-800; }
+  .btn-cta { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer bg-accent text-cream-50 hover:bg-accent-hover; }
+  .btn-ghost { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer border border-border bg-white text-foreground hover:bg-cream-200; }
   .pill { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold leading-none; }
   .input { @apply min-h-11 w-full rounded-xl border border-border bg-white px-3 py-2 text-base text-foreground placeholder:text-slate-500 sm:text-sm; }
 }
@@ -47,4 +105,14 @@ body { background: var(--color-background); color: var(--color-foreground); font
 .anim-slide { animation: slide-in .2s ease-out; }
 
 /* Clear disabled state for primary actions (instead of a washed-out colour) */
-.btn-cta:disabled, .btn-primary:disabled { background: #cbd5e1; color: #64748b; opacity: 1; }
+.btn-cta:disabled, .btn-primary:disabled { background: #dccdb0; color: #6b7390; opacity: 1; }
+
+/* ---- marketplace polish ---- */
+.card-hover { transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+.card-hover:hover { transform: translateY(-2px); box-shadow: 0 12px 30px -12px rgba(20, 33, 61, .25); border-color: #14213d; }
+.hero-glow { background: radial-gradient(60% 80% at 85% 0%, rgba(244,237,224,.12) 0%, transparent 60%), radial-gradient(50% 70% at 0% 100%, rgba(217,164,65,.14) 0%, transparent 60%), #14213d; }
+.grid-fade { background-image: linear-gradient(rgba(244,237,224,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(244,237,224,.06) 1px, transparent 1px); background-size: 36px 36px; mask-image: radial-gradient(70% 70% at 70% 30%, #000 0%, transparent 75%); }
+@keyframes float-y { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-8px) } }
+.float-a { animation: float-y 6s ease-in-out infinite; } .float-b { animation: float-y 7.5s ease-in-out infinite .8s; } .float-c { animation: float-y 6.8s ease-in-out infinite 1.6s; }
+@keyframes caret { 50% { opacity: 0 } } .caret { animation: caret 1s steps(1) infinite; }
+.text-gradient { background: linear-gradient(90deg, #f4ede0, #d9a441); -webkit-background-clip: text; background-clip: text; color: transparent; }

@@ -29,7 +29,7 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="kedAI API", version="1.0.0", lifespan=lifespan)
 # In development accept any origin (LAN IPs for phone/tablet testing); production uses the explicit allow-list.
 _dev = config.APP_ENV == "development"
-app.add_middleware(CORSMiddleware, allow_origins=[] if _dev else config.CORS_ORIGINS, allow_origin_regex=".*" if _dev else None, allow_methods=["*"], allow_headers=["*"],
+app.add_middleware(CORSMiddleware, allow_origins=[] if _dev else config.CORS_ORIGINS, allow_origin_regex=".*" if _dev else config.CORS_ORIGIN_REGEX, allow_methods=["*"], allow_headers=["*"],
                    expose_headers=["Idempotency-Key"])
 
 SSM_NEW = re.compile(r"^(19|20)\d{2}(0[1-9]|1[0-6])\d{6}$")

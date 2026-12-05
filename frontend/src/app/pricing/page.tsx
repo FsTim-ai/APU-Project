@@ -1,0 +1,31 @@
+import Link from "next/link";
+import Icon, { type IconName } from "@/components/Icon";
+
+export const metadata = { title: "Pricing — kedAI" };
+
+const MODELS: { icon: IconName; title: string; price: string; text: string; points: string[] }[] = [
+  { icon: "zap", title: "Free agents", price: "RM 0", text: "Try an agent with generous monthly limits.", points: ["No card needed", "Clear monthly usage limits", "Upgrade only if you need more"] },
+  { icon: "calendar", title: "Subscriptions", price: "from RM 29/mo", text: "A fixed monthly fee with a run quota shared by your team.", points: ["Monthly or annual billing", "Failed runs refund your quota", "Cancel any time before renewal"] },
+  { icon: "receipt", title: "Pay per use", price: "from RM 0.05/run", text: "Top up a wallet and pay only for successful runs.", points: ["RM 10, 25 or 50 top-ups", "RM 0.00 charged on failure", "No commitment"] },
+  { icon: "box", title: "One-time purchase", price: "from RM 249", text: "For eligible agents: pay once, keep the version you bought.", points: ["No renewal", "Updates for the period stated", "Listed clearly on the agent page"] },
+];
+
+export default function Pricing() {
+  return (
+    <div className="space-y-12">
+      <header className="mx-auto max-w-2xl text-center"><p className="text-xs font-bold uppercase tracking-widest text-primary">Pricing</p>
+        <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Simple, predictable pricing in Ringgit</h1>
+        <p className="mt-3 text-slate-600">Every agent sets its own price. kedAI shows you the real cost, limits and renewal terms before you commit — and never charges for runs that fail.</p></header>
+      <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {MODELS.map((m) => (
+          <li key={m.title} className="card flex flex-col p-6"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-soft text-primary"><Icon name={m.icon} /></span>
+            <h2 className="mt-4 text-lg font-bold">{m.title}</h2><p className="num mt-1 text-xl font-bold">{m.price}</p><p className="mt-2 text-sm text-slate-600">{m.text}</p>
+            <ul className="mt-4 space-y-2 text-sm">{m.points.map((p) => <li key={p} className="flex gap-2"><Icon name="check" size={15} className="mt-0.5 shrink-0 text-tier-a" />{p}</li>)}</ul></li>))}
+      </ul>
+      <section className="card mx-auto max-w-3xl p-6 sm:p-8" aria-labelledby="fees"><h2 id="fees" className="text-xl font-bold">How creators are paid</h2>
+        <p className="mt-2 text-sm text-slate-600">kedAI keeps a commission only on successful paid runs: 20% for platform-hosted agents (after inference cost) and 15% for external webhook agents. Creators pay a RM 50 verification fee to earn a benchmark scorecard (simulated in this prototype).</p>
+        <p className="mt-3 rounded-lg bg-warning-bg p-3 text-xs text-warning">All payments in this prototype are simulated. No real money moves and no card details are collected.</p></section>
+      <div className="text-center"><Link href="/agents" className="btn-cta min-h-12 px-8 text-base">Browse agents</Link></div>
+    </div>
+  );
+}

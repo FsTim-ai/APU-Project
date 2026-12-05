@@ -38,12 +38,12 @@ export default function Home() {
   return (
     <>
       <StepRail current={1} />
-      <section className="rounded-3xl bg-gradient-to-br from-blue-700 to-blue-500 p-5 text-white sm:p-8 lg:p-10">
+      <section className="rounded-3xl bg-gradient-to-br from-navy-900 to-navy-600 p-5 text-white sm:p-8 lg:p-10">
         <h1 className="max-w-3xl text-2xl font-bold leading-tight sm:text-3xl lg:text-4xl">{t("heroTitle")}</h1>
-        <p className="mt-2 max-w-2xl text-sm text-blue-100 sm:text-base">{t("heroSub")}</p>
+        <p className="mt-2 max-w-2xl text-sm text-cream-200 sm:text-base">{t("heroSub")}</p>
         <div className="mt-5 rounded-2xl bg-white p-3 text-foreground shadow-lg sm:p-4">
           <label htmlFor="biz" className="mb-1 flex items-center gap-2 text-sm font-semibold">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" /></svg>{t("describe")}</label>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#14213d" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" /></svg>{t("describe")}</label>
           <textarea id="biz" className="input min-h-28 resize-y" value={text} onChange={(e) => setText(e.target.value)} maxLength={2000}
             placeholder="Kedai saya jual barang dapur ke SG, customer WhatsApp BM campur Cina, resit supplier nak masuk MyInvois. Bajet RM50/bulan…" />
           <div className="mt-2 flex flex-wrap gap-1.5">{EXAMPLES.map((e, i) => <button key={i} onClick={() => setText(e)} className="min-h-9 rounded-full border border-border bg-slate-50 px-3 text-xs text-muted hover:bg-slate-100">Example {i + 1}</button>)}</div>
