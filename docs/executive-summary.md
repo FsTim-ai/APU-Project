@@ -5,7 +5,7 @@
 
 ## The pitch in one line
 
-Malaysian SMEs pay staff or freelancers to answer customer chats in four languages and to key supplier receipts into MyInvois-ready records. kedAI lets them hand each job to an **AI freelancer that kedAI has tested on Malaysian data**, at a **fixed price per job**. The owner sees the test results before paying.
+Malaysian SMEs pay staff or freelancers to answer customer chats in four languages and to key supplier receipts into MyInvois-ready records. kedAI lets them hand each job to an **AI freelancer that kedAI has tested on Malaysian data**, by **filling in one form**. kedAI shows which tested freelancer fits *their* batch and **what the task will cost (min – max, likely)** before they pay.
 
 ## The problem
 
@@ -59,18 +59,18 @@ Research points the same way: small models tuned for financial tasks have beaten
 
 ## The cost case: AI freelancer vs. paid hours
 
-| Job | Who does it today | Hourly rate | Time per item | Cost per item today | kedAI fixed price |
+| Job | Who does it today | Hourly rate | Time per item | Cost per item today | kedAI likely price per item |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Reply to one customer chat + record the order | Part-time admin | [TBD: no verified listing found]. Legal minimum is RM1,700/month, about RM8.17/hour[^13] *(to verify)* | [TBD] | [TBD] | **RM 0.15 per reply** |
-| Key one receipt or invoice into MyInvois-ready fields | Bookkeeper / data-entry clerk | [TBD: no verified source found]. Same legal minimum applies[^13] *(to verify)* | [TBD] | [TBD] | **RM 0.35 per receipt** |
+| Reply to one customer chat + record the order | Part-time admin | [TBD: no verified listing found]. Legal minimum is RM1,700/month, about RM8.17/hour[^13] *(to verify)* | [TBD] | [TBD] | **~RM 0.15 per reply** |
+| Key one receipt or invoice into MyInvois-ready fields | Bookkeeper / data-entry clerk | [TBD: no verified source found]. Same legal minimum applies[^13] *(to verify)* | [TBD] | [TBD] | **~RM 0.35 per receipt** |
 
 **How we'll fill the [TBD]s:** the team times itself doing the 20 benchmark replies and 20 benchmark receipts by hand, and we add one verified Malaysian pay source for each role. Until then, these cells stay blank on purpose.
 
-### Where the fixed price goes
+### What the SME pays, and where it goes
 
-The SME sees one price per job. kedAI meters tokens behind the scenes so developers can see their cost and margin.
+For each task (a batch of up to 50 items) the SME sees an estimate per freelancer: **min – max · likely, in RM**. kedAI holds the max, charges what was actually used (often below the min) and refunds the rest. About 1 task in 50 reaches the max; it then pauses and asks before spending more, so the SME is **never charged above what they approved**. Developers set a rate per 1,000 tokens; the SME never sees tokens. Typical single items:
 
-| Job | SME price | Est. AI cost* | kedAI commission (20% hosted) | Developer net |
+| Item | Likely SME price | Est. AI cost* | kedAI commission (20% hosted) | Developer net |
 | :--- | :--- | :--- | :--- | :--- |
 | Customer reply (est. 3K input / 0.5K output tokens) | RM 0.15 | ≈ RM 0.09 | RM 0.03 | ≈ RM 0.03 |
 | Receipt extraction (est. 5K input / 1K output tokens, incl. image) | RM 0.35 | ≈ RM 0.17 | RM 0.07 | ≈ RM 0.11 |
@@ -79,11 +79,11 @@ The SME sees one price per job. kedAI meters tokens behind the scenes so develop
 
 ## How it works
 
-1. **Brief the job.** Pick replies or receipts, or describe the need in any language and let Smart Matching choose.
-2. **Compare freelancers.** Each one shows its Verified Scorecard, the free-chatbot baseline, its privacy tier and its fixed price.
-3. **Try for free.** Run 2–3 freelancers side by side on Malaysian sample cases or a pasted sample.
-4. **Pay per job.** The price is held from a prepaid wallet and charged only when a valid result comes back.
-5. **Use the result.** Copy the reply, export the order row, or download the MyInvois-ready CSV/JSON.
+1. **Fill one form.** Pick replies or receipts, add the items (one or up to 50) and a few details. Or describe the need in any language and Smart Match pre-fills it.
+2. **See who fits your batch.** kedAI ranks the tested freelancers by their measured accuracy on *your kind of data* (e.g. *"70% of your receipts are RMB; this one scored 100% on RMB"*), privacy and price. Each shows its scorecard, the free-chatbot baseline and **an estimate for this task**.
+3. **Try for free.** Run a freelancer on the first item of your batch, and open its portfolio and developer profile.
+4. **Hire and pay what's used.** kedAI holds the estimate's max, charges actual usage and refunds the rest. Failed items cost RM 0.00.
+5. **Use the results.** One row per item: replies to send, order rows, or MyInvois-ready CSV/JSON.
 
 ## Why SMEs can trust it
 
@@ -120,7 +120,7 @@ The same brief → test → hire model extends to higher-value finance work:
 
 ## Who benefits
 
-- **SME owners** get repeatable jobs done at a fixed, known price, after seeing test results.
+- **SME owners** get repeatable jobs done with a price estimate before they start and a cap they approve, after seeing test results on their own kind of data.
 - **Accounting firms** process more client receipts in less time.
 - **Malaysian AI developers** get a trusted channel to sell specialist AI, and a scorecard that proves their quality.
 

@@ -2,8 +2,8 @@
 
 > **Tagline:** *kedAI — tested AI freelancers for the everyday jobs Malaysian SMEs pay people to do.*  
 > **Track:** SMEs & Cross-Border Commerce  
-> **Target Scope:** Hackathon MVP (live 7-step end-to-end demo with simulated Malaysian checkout)  
-> **Core Value Loop:** `Developer builds AI freelancer → kedAI tests it on Malaysian data → SME hires it per job → Developer earns RM`  
+> **Target Scope:** Hackathon MVP (live form-first hire flow with per-task estimates and simulated Malaysian checkout)  
+> **Core Value Loop:** `Developer builds AI freelancer → kedAI tests it on Malaysian data → SME fills one job form and hires per task → Developer earns RM`  
 > *(Developer membuat AI → UMKM menyewa → Developer mendapat penghasilan)*  
 > **Pitch, numbers and sources:** [docs/executive-summary.md](docs/executive-summary.md). Figures marked *[TBD]* or *to verify* there are not final.
 
@@ -23,9 +23,10 @@ Malaysia's ~1.1 million MSMEs, spanning retail, F&B, logistics, trading and MY�
 ### 1.2 The kedAI Solution
 **kedAI** is a marketplace of **AI freelancers**: AI agents built by developers and **tested by kedAI on hidden Malaysian test cases** before an SME can hire them.
 
-1. **Smart Matching:** the owner describes the need in BM, English, Chinese or Manglish, and kedAI recommends the job category and the best-fit tested freelancers for their language, privacy needs and budget.
-2. **Verified Scorecards:** every freelancer shows measured **Quality**, **Sources**, **Privacy** and a **fixed RM price**, next to a **free general chatbot baseline** run on the same hidden cases.
-3. **Free side-by-side trial, then pay per job:** SMEs run 2–3 freelancers on Malaysian sample data before paying a fixed RM price per job. Developers earn on every successful job.
+1. **One job form:** the owner uploads or pastes the items they want done (one receipt or 40, one chat or 20) and a few job details. A free-text **Smart Match** box in BM, English, Chinese or Manglish can pre-fill it.
+2. **Personalised matches:** kedAI ranks the tested freelancers for **this batch**, using each freelancer's measured accuracy on the same kinds of data (e.g. *"62% of your receipts are RMB; A scored 100% on RMB"*), its privacy tier and price. Code ranks; AI only writes the explanation from those numbers.
+3. **Verified Scorecards and a price estimate per task:** every freelancer shows measured **Quality**, **Sources** and **Privacy** next to a **free general chatbot baseline**, plus an estimate for this task: **min – max · likely, in RM**.
+4. **Free demo, then pay per task:** the SME runs a freelancer free on the first item of their batch, then hires. kedAI holds the estimate's max, charges what was actually used and refunds the rest. Developers earn on every successful task.
 
 ### 1.3 What "specialised" means
 Specialised doesn't require fine-tuning. A kedAI freelancer is specialised by:
@@ -42,69 +43,68 @@ The free-chatbot baseline on every scorecard is the measured proof that this bea
 
 | Persona | Profile & Context | Jobs-to-be-Done | Pain Solved by kedAI |
 | :--- | :--- | :--- | :--- |
-| **1. Puan Aisyah** *(local & cross-border retail SME owner)* | Runs a 7-person homeware and packaged-food SME in Petaling Jaya selling on WhatsApp, Shopee MY and Shopee SG; buys stock from Guangzhou and Johor suppliers. | Reply fast to BM/English/Mandarin/Manglish buyers; turn messy WhatsApp orders into order rows; digitise MYR/RMB/SGD supplier receipts for MyInvois. | Compares tested freelancers in 30 seconds; pays a fixed RM price per reply or receipt; customer phone/IC numbers are masked. |
+| **1. Puan Aisyah** *(local & cross-border retail SME owner)* | Runs a 7-person homeware and packaged-food SME in Petaling Jaya selling on WhatsApp, Shopee MY and Shopee SG; buys stock from Guangzhou and Johor suppliers. | Reply fast to BM/English/Mandarin/Manglish buyers; turn messy WhatsApp orders into order rows; digitise MYR/RMB/SGD supplier receipts for MyInvois. | Fills one form, sees which tested freelancer fits her batch and what the task will cost (min – max) before hiring; customer phone/IC numbers are masked. |
 | **2. Mr Tan** *(SME accounting & ops manager)* | Handles bookkeeping and vendor compliance for 12 Malaysian trading SMEs moving to MyInvois e-invoicing. | Extract line items, TIN/SSM numbers, SST and LHDN classification codes from crumpled thermal receipts and PDF invoices, with code citations. | Sees measured accuracy (`Tier A · 93% on 20 Malaysian receipts`, free chatbot `[TBD]%`) and cited code-table entries before using a freelancer for all 12 clients. |
-| **3. Arif** *(indie Malaysian AI developer)* | Python/LLM developer in Cyberjaya with a MyInvois vision-OCR + RAG pipeline on FastAPI. | Publish his webhook as an AI freelancer, earn a credible Verified Scorecard, and get paid per job without cold-calling SME owners. | SSM/KYC storefront, a scorecard that proves he beats a free chatbot, and automatic RM payouts. |
+| **3. Arif** *(indie Malaysian AI developer)* | Python/LLM developer in Cyberjaya with a MyInvois vision-OCR + RAG pipeline on FastAPI. | Publish his webhook as an AI freelancer, earn a credible Verified Scorecard, and get paid per task without cold-calling SME owners. | SSM/KYC storefront, a scorecard that proves he beats a free chatbot, and automatic RM payouts. |
 
 ---
 
-## 3. Canonical 7-Step User Journey
+## 3. User Journey: Form → Matches → Hire → Results
 
 ```
-[Step 1] User memilih tugas      Select the job (Smart Matching or category cards)
+[Step 1] Job form          Pick the job, add the items (upload / paste, up to 50), job details and priorities
+   ↓                        (optional: Smart Match in BM / EN / 中文 / Manglish pre-fills the form)
+[Step 2] Matches           Ranked freelancers for THIS batch: expected accuracy on your data · RM min – max · likely ·
+   │                        reason in your language · free-chatbot baseline row · freelancers filtered out and why
+   ├→ Portfolio            Verified Scorecard + evidence drawer + SSM/KYC developer profile
+   ├→ Demo                 Free run on the first item of your batch (or a Malaysian sample)
    ↓
-[Step 2] User membandingkan AI   Compare 2–3 AI freelancers + free-chatbot baseline on the Scorecard
+[Step 3] Hire              Wallet top-up if needed (simulated DuitNow / FPX / GrabPay / card) → kedAI holds the max
    ↓
-[Step 3] User melihat profil     Inspect the SSM/KYC-verified developer profile
+[Step 4] Running           Items run one by one; tokens used vs budget; RM so far
+   │                        Rare (about 1 task in 50): the max is reached → pause → "About RM X – Y more" → approve or stop
    ↓
-[Step 4] User mencoba data       Free side-by-side run on Malaysian sample cases or own snippet
-   ↓
-[Step 5] AI mengerjakan tugas    Parallel live run (hosted + webhook), streamed progress
-   ↓
-[Step 6] User mendapat hasil     Side-by-side output, field diff, source citations
-   ↓
-[Step 7] Pembayaran              Fixed RM price per job: wallet hold → capture on valid output → developer payout
+[Step 5] Results           One row per item, code-checked figures, charged vs refunded, export CSV / JSON
 ```
 
 ### Detailed Step-by-Step Experience
-1. **Step 1 — Select job:**
-   - **Smart Matching bar:** input in BM, English, Chinese or Manglish plus budget/language chips. kedAI recommends the category and top freelancers, explained in the user's language.
-   - **Category cards:** each live category shows the number of tested freelancers, the lowest fixed price per job and supported languages (`BM · EN · 中文 · Manglish`).
-2. **Step 2 — Compare AI freelancers:**
-   - Three freelancers in a **4-pillar trust matrix** (Quality, Sources, Privacy, Fixed Price), with a **"Free chatbot baseline" row** shown for reference (not for hire).
-   - Every score has an **evidence drawer**: test date, sample size (`n = 20 hidden Malaysian cases`), per-language accuracy (`BM: 95% | Manglish: 90% | ZH: 88%`), p50/p95 speed and failure rate.
-3. **Step 3 — View seller profile:**
-   - `SSM Verified Business` (12-digit new format, e.g. `202301012345`, plus legacy display) or `KYC Verified Indie Developer`.
-   - Version log (`v1.2.0 — Verified`), 30-day uptime, p95 latency, scorecard trend, privacy attestation, and SME reviews labelled **Simulated** in the demo.
-4. **Step 4 — Try sample data:**
-   - **Free side-by-side sandbox**, no card needed.
-   - One-click Malaysian and cross-border samples per category (e.g. a Manglish + Mandarin WhatsApp order from a Singapore buyer; a crumpled hardware-shop thermal receipt; an RMB supplier invoice), plus a rate-limited custom sample.
-5. **Step 5 — AI runs the job:**
-   - FastAPI runs the selected freelancers concurrently (platform-hosted and external webhooks) and streams SSE progress: PII masking, source retrieval, OCR, elapsed time.
-6. **Step 6 — Receive the result:**
-   - **Formatted output:** a reply in the buyer's language plus an order row, or a MyInvois-ready line-item table with the currency conversion done by code.
-   - **Field diff and citations panel:** shows where Freelancer A cited LHDN classification code `004` or caught a Manglish correction (`"eh tak jadi 3, bagi 5 kotak"`), and where the weaker freelancer or the free chatbot missed it or invented an uncited code.
-   - CTA on each card: **"Hire for this job — RM 0.15 / reply"** or **"— RM 0.35 / receipt"**.
-7. **Step 7 — Simulated payment:**
-   - A watermarked **`SIMULATION — DEMO ENVIRONMENT`** checkout in **RM**:
-     - **Prepaid wallet top-up** (e.g. `RM 10.00`). Each job's fixed price is **held** when it starts, **captured** only on valid schema output, and **released** if the freelancer fails.
-     - **Payment methods:** **DuitNow QR**, **FPX** (generic bank dropdown, no cloned bank login pages), **GrabPay** or **corporate card**.
-   - **"Simulate Instant Payment"** writes to the double-entry `sen` ledger, unlocks the SME's workspace/API key and updates the **Developer Earnings Dashboard** live (`Gross RM`, `kedAI commission`, `AI cost`, `Net to developer`).
+1. **Step 1 — Job form:**
+   - **Shared fields:** what matters most (*Best quality / Balanced / Lowest price*), "my data must stay inside kedAI", optional maximum budget for the task.
+   - **Receipts:** items (files or pasted text, separated by a `---` line), home currency, SST-registered (Y/N), suggest LHDN codes (Y/N).
+   - **Customer replies:** customer chats, shop policy (delivery fees MY/SG, stock notes), reply tone, reply language.
+   - Limits: up to **50 items per task**, **2,000 characters per item**.
+2. **Step 2 — Matches:**
+   - kedAI profiles the batch in code (e.g. `40 receipts · RMB 62% · MYR 30% · SGD 8% · 12 with SST`) and ranks the eligible freelancers by **expected accuracy on this batch** (each freelancer's measured per-segment score, weighted by the batch's mix), price and privacy, weighted by the SME's priority.
+   - Hard filters are shown, not hidden: *privacy required* removes Self-Declared webhooks; a budget removes freelancers whose minimum is above it.
+   - If part of the batch was never tested (e.g. THB receipts), the card says **"Accuracy unknown on 8% of your batch"** instead of guessing.
+   - Each card: **"RM min – RM max · likely RM y"**, a reason in BM/EN/中文, and **Portfolio · Demo · Hire**.
+3. **Step 3 — Portfolio and demo:**
+   - Portfolio: the **4-pillar Verified Scorecard** with an evidence drawer (test date, `n = 20 hidden Malaysian cases`, per-language / per-currency accuracy, p50/p95 speed, failure rate), plus the `SSM Verified` or `KYC Verified Indie Developer` profile, version log and reviews labelled **Simulated** in the demo.
+   - Demo: a free, rate-limited side-by-side run on the first item of the batch, with streamed progress (PII masking, retrieval, OCR), field diff and citations.
+4. **Step 4 — Hire and run:**
+   - A watermarked **`SIMULATION — DEMO ENVIRONMENT`** wallet top-up in **RM** (DuitNow QR, FPX with a generic bank list, GrabPay or corporate card).
+   - kedAI **holds the estimate's max**, runs every item, meters tokens, and on completion **charges what was used and refunds the rest**. A failed item costs **RM 0.00**.
+   - **Pause at the max** (about 1 task in 50): partial results stay visible with *"About RM X – Y more to finish"*. The SME approves more or stops and pays only for what was used. The SME is never charged above what they approved.
+5. **Step 5 — Results:**
+   - A reply in each buyer's language plus an order row, or a MyInvois-ready line-item table with currency conversion and arithmetic checks done by code.
+   - Charged vs refunded, CSV/JSON export, and the developer's earnings dashboard updates live (`Gross RM`, `kedAI commission`, `AI cost`, `Net to developer`).
 
 ---
 
 ## 4. Hackathon MVP Scope
 
-Two **P0 categories**, each with **3 competing freelancers** (at least 1 live external developer webhook and 1 deliberately weak baseline service), plus the **free-chatbot baseline** measured on the same hidden cases.
+Two **P0 categories**, each with **3 competing freelancers** (at least 1 live external developer webhook and 1 deliberately weak baseline service), plus the **free-chatbot baseline** measured on the same hidden cases. One form submission is one **task** of up to 50 items. Prices below are the **likely price for one typical item**; the SME sees an estimate for their whole batch.
+
+The simulated freelancers have **different strengths per data type** (e.g. `DocuScan` is strong on RMB/SGD invoices and weak on MYR thermal receipts), so the ranking changes with the SME's batch.
 
 ### 4.1 P0 Category 1: Multilingual Customer Replies & Cross-Border Order Capture
 * **SME job:** turn messy WhatsApp / Shopee / social chats (BM, English, Mandarin or Manglish, including MY–SG shipping questions) into:
   1. A **polite, natural reply** in the buyer's language and register.
   2. A **structured order row** (items, SKU match, revised quantities, delivery state/country, currency, urgency) ready for spreadsheet/ERP export.
 * **Competing freelancers (3):**
-  1. **`PasarChat Pro MY-SG`** (platform-hosted + store policy RAG · Tier A · `91%` on 20 cases · **`RM 0.15/reply`**): handles Manglish corrections (*"eh cancel yang merah, tukar biru 2 set"*), Mandarin slang and SG postage rules cited from merchant policy; Platform-Enforced privacy.
-  2. **`WarungBot Webhook v2`** (external developer webhook · Tier A/B · `86%` on 20 cases · **`RM 0.12/reply`**): fast and cheap; `Self-Declared` privacy, so kedAI's MyKad/phone masking applies.
-  3. **`QuickReply Basic`** (platform-hosted, no RAG · Tier C · `62%` on 20 cases · **`RM 0.05/reply`**): misreads Manglish negations and guesses shipping fees without citations.
+  1. **`PasarChat Pro MY-SG`** (platform-hosted + store policy RAG · Tier A · `91%` on 20 cases · **likely `RM 0.15/reply`**): handles Manglish corrections (*"eh cancel yang merah, tukar biru 2 set"*), Mandarin slang and SG postage rules cited from merchant policy; Platform-Enforced privacy.
+  2. **`WarungBot Webhook v2`** (external developer webhook · Tier A/B · `86%` on 20 cases · **likely `RM 0.12/reply`**): strong on BM and Manglish, weaker on Mandarin; fast and cheap; `Self-Declared` privacy, so kedAI's MyKad/phone masking applies.
+  3. **`QuickReply Basic`** (platform-hosted, no RAG · Tier C · `62%` on 20 cases · **likely `RM 0.05/reply`**): misreads Manglish negations and guesses shipping fees without citations.
   - **Free chatbot baseline** (ChatGPT free tier, same instructions pasted in, not for hire): `[TBD]%` on the same 20 cases, measured before the pitch.
 * **Cross-border example in the sample set:** a Singapore buyer asks for Jurong delivery and SGD postage in mixed Manglish; the reply cites the shop's SG postage rule and the order row records destination `SG`, currency `SGD`.
 * **Benchmark (`n = 20` hidden + `3` public):** 5 Manglish, 5 BM, 5 Malaysian Mandarin/mixed English, 5 multi-turn order changes/refund queries.
@@ -114,9 +114,9 @@ Two **P0 categories**, each with **3 competing freelancers** (at least 1 live ex
   > *Guardrail:* labelled **"MyInvois-Ready Field Extraction (Draft Assist)"**. It never claims LHDN certification, never files tax, and isn't tax advice.
 * **Currency conversion is done by code** at the rate for the invoice date, never by the LLM.
 * **Competing freelancers (3):**
-  1. **`MyInvois Vision+RAG Extractor`** (platform-hosted vision + LHDN code RAG · Tier A · `93%` on 20 receipts · **`RM 0.35/receipt`**): cites the code definition for every line item.
-  2. **`DocuScan Cross-Border API`** (external developer webhook · Tier B · `84%` on 20 receipts · **`RM 0.25/receipt`**): strong on bilingual Guangzhou and Singapore supplier invoices; `Self-Declared` privacy.
-  3. **`FastOCR Lite`** (text-only baseline · Tier C · `58%` on 20 receipts · **`RM 0.10/receipt`**): invents LHDN codes without citations and drops SST lines on faded receipts.
+  1. **`MyInvois Vision+RAG Extractor`** (platform-hosted vision + LHDN code RAG · Tier A · `93%` on 20 receipts · **likely `RM 0.35/receipt`**): cites the code definition for every line item.
+  2. **`DocuScan Cross-Border API`** (external developer webhook · Tier B · `84%` on 20 receipts · **likely `RM 0.25/receipt`**): strong on bilingual Guangzhou and Singapore supplier invoices, weak on Malaysian MYR thermal receipts; `Self-Declared` privacy.
+  3. **`FastOCR Lite`** (text-only baseline · Tier C · `58%` on 20 receipts · **likely `RM 0.10/receipt`**): invents LHDN codes without citations and drops SST lines on faded receipts.
   - **Free chatbot baseline:** `[TBD]%` on the same 20 receipts.
 * **Benchmark (`n = 20` hidden + `3` public):** Malaysian hardware/F&B thermal receipts in BM/EN, SST invoices, bilingual CN/EN import invoices in RMB/SGD, handwritten or noisy totals.
 
@@ -146,8 +146,9 @@ Two **P0 categories**, each with **3 competing freelancers** (at least 1 live ex
    - **Enforcement mode:** **`Platform-Enforced`** (hosted on kedAI, which controls storage and logs) vs **`Self-Declared (Developer Attested)`** (external webhook; data leaves kedAI).
    - **Residency and retention disclosure:** (a) app and DB region (`Singapore ap-southeast-1`), (b) AI provider and region, (c) model provider retention / no-training policy.
    - **PII Shield:** for Self-Declared webhooks, SMEs can turn on automatic masking of 12-digit MyKad numbers and `+60` phone numbers before sending, restored on return.
-4. **Pricing (fixed RM per job, no token jargon):**
-   - Each freelancer shows **one fixed RM price per job** (per reply, per receipt). **Zero charge on failure:** a timeout or invalid output releases the held amount.
+4. **Pricing (an estimate per task, in RM):**
+   - For the SME's batch, each freelancer shows **min – max · likely** in RM, from its token profile measured on the hidden cases. The SME doesn't need to understand tokens.
+   - kedAI holds the max, charges what was used (often below the min) and refunds the rest. About **1 task in 50** reaches the max and pauses for approval; the SME is **never charged above what they approved**. **Zero charge on failure:** a failed item costs RM 0.00.
 
 ### 5.2 Immutable Version Pinning & Badge Reset
 - Every published freelancer version (prompt + model + RAG doc hashes, or webhook URL + schema version) gets a SHA-256 `config_hash` on an immutable `service_version`.
@@ -172,16 +173,16 @@ All money is tracked in a double-entry ledger in integer **`sen`** (`RM 1.00 = 1
 | Revenue stream | Pricing | Split | Why it works |
 | :--- | :--- | :--- | :--- |
 | **1. Verification fee** | **`RM 50.00`** per verification run *(simulated in MVP; 1 free sandbox check)* | 100% kedAI | Covers benchmark and judge compute, and stops spam submissions. |
-| **2. Job commission** | Developer sets a **fixed RM price per job** (e.g. `RM 0.15/reply`, `RM 0.35/receipt`); SME pays from a prepaid wallet | **Hosted:** kedAI takes **20% commission** and deducts metered AI cost. **Webhook:** kedAI takes **15%**; developer keeps 85% and pays own compute. | One clear price for the SME; efficient developers keep more of it. |
+| **2. Task commission** | Developer sets **one rate per 1,000 tokens** (at or above kedAI's floor: AI cost × 1.35). The SME sees an estimate per task (**min – max · likely**) and pays what was used from a prepaid wallet | **Hosted:** kedAI takes **20% commission** and deducts metered AI cost. **Webhook:** kedAI takes **15%**; developer keeps 85% and pays own compute. | The SME sees the likely cost before hiring and never pays above what they approved; efficient developers keep more. |
 
-**Worked examples (hosted, AI cost estimated on Claude Opus 5.5 at USD 4 / USD 20 per million tokens — *price to verify*):**
+**Worked examples for one typical item (hosted, AI cost estimated on Claude Opus 5.5 at USD 4 / USD 20 per million tokens — *price to verify*). A batch of N items costs roughly N × the likely price:**
 
-| Job | SME price | Est. AI cost | kedAI commission | Developer net |
+| Item | Likely SME price | Est. AI cost | kedAI commission | Developer net |
 | :--- | :--- | :--- | :--- | :--- |
 | `PasarChat Pro` reply (est. 3K in / 0.5K out tokens) | RM 0.15 | ≈ RM 0.09 | RM 0.03 | ≈ RM 0.03 |
 | `MyInvois Vision+RAG` receipt (est. 5K in / 1K out tokens) | RM 0.35 | ≈ RM 0.17 | RM 0.07 | ≈ RM 0.11 |
 
-On a smaller model (e.g. Claude Haiku 5.5 at USD 0.10 / USD 0.50, *to verify*) the reply's AI cost falls below RM 0.01. Token metering and hold/capture follow [the token estimation spec](docs/superpowers/specs/2026-12-06-token-estimation-engine-design.md). SMEs see only the fixed price; token figures are for developers.
+On a smaller model (e.g. Claude Haiku 5.5 at USD 0.10 / USD 0.50, *to verify*) the reply's AI cost falls below RM 0.01. Estimates, metering and hold/capture/refund follow [the token estimation spec](docs/superpowers/specs/2026-12-06-token-estimation-engine-design.md) and [the form-first hire flow design](docs/superpowers/specs/2026-12-06-form-first-hire-flow-design.md). SMEs see RM figures only; token figures are for developers.
 
 ---
 
@@ -199,18 +200,18 @@ On a smaller model (e.g. Claude Haiku 5.5 at USD 0.10 / USD 0.50, *to verify*) t
 
 ## 8. Judging Demo Script (3 minutes)
 
-1. **0:00–0:30 — Smart Matching in Manglish (Step 1):**
-   - Paste: *"Kedai saya dekat JB jual sparepart pergi SG juga, customer WhatsApp BM campur Mandarin, resit supplier pula bersepah nak sedia MyInvois."*
-   - kedAI highlights **Customer Replies** and **MyInvois Receipt Extraction**, with fixed prices per job.
-2. **0:30–1:10 — Scorecards, baseline and seller trust (Steps 2 & 3):**
-   - Open **Receipt Extraction**: `93% Tier A` vs `84% Tier B webhook` vs `58% Tier C` vs **free chatbot `[TBD]%`**. Open the evidence drawer (`20 Malaysian receipts tested`), point at `Platform-Enforced` vs `Self-Declared` badges, and click into Arif's **SSM-verified profile**.
-3. **1:10–2:00 — Side-by-side live run (Steps 4–6):**
-   - Run `MyInvois Vision+RAG`, `DocuScan Webhook` and `FastOCR Lite` on an RMB supplier invoice.
-   - Freelancer A extracts exact `sen` totals, converts RMB → MYR in code and cites **LHDN code `004`**; the webhook succeeds with MyKad/phone masked; the baseline invents a tax code.
-4. **2:00–2:30 — Fixed-price checkout and developer payout (Step 7):**
-   - **"Hire for this job — RM 0.35 / receipt"** → wallet top-up via **DuitNow QR (`SIMULATION`)** → hold → valid output → capture → Arif's dashboard shows gross, commission, AI cost and net.
-5. **2:30–3:00 — Trust flex and what's next:**
-   - Edit one line of a freelancer's prompt → badge resets to **`Re-test Required`**; trigger a webhook timeout → **`RM 0.00 charged`**. Close on **Next Categories**: audit-exempt SMEs with nobody checking their books.
+1. **0:00–0:30 — Hook and the job form (Step 1):**
+   - Smart Match in Manglish: *"Kedai saya dekat JB jual sparepart pergi SG juga, customer WhatsApp BM campur Mandarin, resit supplier pula bersepah nak sedia MyInvois."* → kedAI opens the **receipts form**.
+   - Load a sample batch of **10 supplier receipts (7 RMB, 3 MYR)**, choose *Balanced*.
+2. **0:30–1:20 — Personalised matches (Step 2):**
+   - kedAI profiles the batch (`RMB 70% · MYR 30%`) and ranks: **`DocuScan` first** (*"70% of your receipts are RMB; DocuScan scored 100% on RMB and is cheaper"*), `MyInvois Vision+RAG` second, `FastOCR` last, free chatbot `[TBD]%` for reference. Each card shows **RM min – max · likely**.
+   - Swap in the **MYR-heavy batch** → `MyInvois Vision+RAG` moves to first. Tick **"data must stay inside kedAI"** → the Self-Declared webhook drops out, with the reason shown.
+3. **1:20–2:00 — Portfolio and free demo (Step 3):**
+   - Open the evidence drawer (`20 hidden Malaysian receipts`, per-currency scores) and Arif's **verified profile**; run the free demo on item 1: exact `sen` totals, RMB kept as RMB, MYR conversion by code, cited **LHDN code**.
+4. **2:00–2:35 — Hire, run and pay what was used (Steps 4–5):**
+   - **Hire** → wallet top-up via **DuitNow QR (`SIMULATION`)** → kedAI holds the max → 10 items run → **charged RM a, refunded RM b** → results table with an arithmetic-mismatch flag → CSV export. Arif's dashboard shows gross, commission, AI cost and net.
+5. **2:35–3:00 — Trust flex and what's next:**
+   - Demo switch: **force an over-estimate** → the task pauses with partial results and *"About RM X – Y more"*. Webhook timeout → that item costs **RM 0.00**. Close on **Next Categories**: audit-exempt SMEs with nobody checking their books.
 
 ---
 
@@ -219,7 +220,9 @@ On a smaller model (e.g. Claude Haiku 5.5 at USD 0.10 / USD 0.50, *to verify*) t
 ### 9.1 Hackathon Targets
 - **Benchmark:** 20 multilingual customer messages + 20 receipts/invoices with reproducible scores, plus the measured free-chatbot baseline on both.
 - **Speed:** `< 1.5s` to first progress event; `< 6.0s` p95 side-by-side text; `< 10.0s` p95 vision OCR.
-- **Zero false charges:** `100%` of simulated timeouts or malformed webhook runs release the hold.
+- **Zero false charges:** `100%` of simulated timeouts or malformed webhook runs cost RM 0.00.
+- **Honest estimates:** fewer than **2%** of simulated tasks reach the max; no SME is ever charged above what they approved.
+- **Personalisation that shows:** the top pick changes between an RMB-heavy and an MYR-heavy batch, with the reason given in numbers.
 
 ### 9.2 Competition
 - **Accounting software** (Xero, SQL Accounting, AutoCount, Bukku) is adding AI and receipt-capture features *[which features each offers: to verify]*. kedAI works with any receipt or chat whatever software the SME uses, tests freelancers independently on Malaysian cases, and lets SMEs compare several.
@@ -233,4 +236,6 @@ On a smaller model (e.g. Claude Haiku 5.5 at USD 0.10 / USD 0.50, *to verify*) t
 
 ### 9.4 Post-Hackathon Roadmap
 - **Phase 2 (Months 1–2 — pilot):** real Billplz / Stripe Malaysia FPX and DuitNow, SSM e-Info verification, WhatsApp Business Cloud API, and SQL Accounting / AutoCount CSV connectors.
+- **Matching at scale:** once the catalogue grows to hundreds of freelancers, an AI search step shortlists candidates before code ranks them.
+- **Live AI gateway for webhook freelancers:** all their model calls routed through kedAI so tokens are metered live, not simulated.
 - **Phase 3 (Months 3–6 — next categories):** ledger audit review for audit-exempt SMEs, then sales analytics and cash-flow projection; ASEAN cross-border packs (MY–SG–ID–TH e-invoicing, customs HS-code assistants).

@@ -47,12 +47,13 @@ Data resets on backend restart (or `POST /v1/admin/reset-demo` in development).
 
 ## Demo script (3 minutes)
 
-1. Home → paste the Manglish prompt (Example 1, budget ≤ RM 60) → **Find Right AI**.
-2. *MyInvois Receipt Extraction* → tap a tier badge for the Evidence Drawer → open **Arif Labs**.
-3. Select Vision+RAG + DocuScan + FastOCR → **Compare** → run sample 1 (see PII masking, citations, field diff).
-4. **Rent This AI** → DuitNow QR → **Simulate Instant Payment** → run your own text in the workspace.
-5. *Developer Studio* (Arif Labs) → see live earnings → edit the prompt → badge flips to **Re-test Required** → verify.
-6. Workspace → "simulate failure: timeout" → **RM 0.00 charged**.
+1. Home → Smart Match with the Manglish prompt → **Continue with the job form** (receipts).
+2. **Load sample batch** (7 RMB + 3 MYR receipts), *Balanced* → **Find my AI**.
+3. Matches: DocuScan ★ with *"70% of your receipts are RMB…"*, each card shows **RM min – max · likely**. Swap to the MYR-heavy batch → MyInvois Vision+RAG ★. Tick *data must stay inside kedAI* → the webhook is listed as excluded.
+4. **Portfolio** (evidence drawer, Arif Labs profile) → **Demo** on item 1 (PII masking, citations, field diff).
+5. **Hire** → top up via DuitNow QR (**Simulate Instant Payment**) → the task runs → **charged vs refunded**, results table, CSV export.
+6. With `?demo=1`, tick *force over-estimate* → the task **pauses** → approve or stop. A failed item costs **RM 0.00**.
+7. *Developer Studio* (Arif Labs) → live earnings → edit the prompt → badge flips to **Re-test Required** → verify.
 
 ## Layout
 
