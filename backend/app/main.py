@@ -10,7 +10,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
 from . import config, store
@@ -477,3 +477,36 @@ async def task_create(body: TaskCreateIn):
 @app.get("/v1/tasks/{task_id}")
 async def task_get(task_id: str):
     return tasks.task_out(tasks.get_task(store.SME_ORG_ID, task_id))
+
+
+@app.post("/v1/tasks/{task_id}/run/stream")
+async def task_run_stream(task_id: str):
+    """Runs the task's items one by one (POST + SSE). Pauses when the approved budget can't fit the next item."""
+    events = tasks.start_run(store.SME_ORG_ID, task_id)
+
+    async def gen():
+        async for ev in events:
+            yield _sse(ev)
+
+    return StreamingResponse(gen(), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+@app.post("/v1/tasks/{task_id}/approve-more")
+async def task_approve_more(task_id: str):
+    return tasks.approve_more(store.SME_ORG_ID, task_id)
+
+
+@app.post("/v1/tasks/{task_id}/stop")
+async def task_stop(task_id: str):
+    return tasks.stop(store.SME_ORG_ID, task_id)
+
+
+@app.get("/v1/tasks/{task_id}/export")
+async def task_export(task_id: str, format: str = "csv"):
+    if format not in ("csv", "json"):
+        raise HTTPException(422, "format must be csv or json")
+    if format == "json":
+        cols, rows = tasks.export_rows(store.SME_ORG_ID, task_id)
+        return {"columns": cols, "rows": rows}
+    return Response(tasks.export_csv(store.SME_ORG_ID, task_id), media_type="text/csv",
+                    headers={"Content-Disposition": f'attachment; filename="kedai-task-{task_id[:8]}.csv"'})
