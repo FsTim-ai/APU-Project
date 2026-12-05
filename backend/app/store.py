@@ -67,13 +67,14 @@ CATEGORIES = {
 }
 
 # profile: high / mid / low  (see services/mock_ai.py)
-# price = fixed SME price per job in sen. Hosted freelancers are metered on model + base tokens (services/pricing.py).
+# price = fixed SME price per job in sen (LEGACY until Task 12). base_in/out = each freelancer's true token profile,
+# used for simulated metering; webhooks have one too (their AI cost is theirs, so pricing.meter still charges 0).
 _SERVICE_SEEDS = [
     dict(slug="pasarchat-pro", name="PasarChat Pro MY-SG", tagline="Manglish-native replies with store-policy citations.",
          seller="org-lembah", category=REPLIES, mode="HOSTED", profile="high", price=15, model="opus-5.5", base_in=2800, base_out=500,
          source_badge="MERCHANT_RAG", zdr=True, region="Global (Zero-Retention API)"),
     dict(slug="warungbot-webhook-v2", name="WarungBot Webhook v2", tagline="Fast, cheap third-party Python webhook.",
-         seller="org-arif", category=REPLIES, mode="WEBHOOK", profile="mid", price=12, model=None, base_in=0, base_out=0,
+         seller="org-arif", category=REPLIES, mode="WEBHOOK", profile="mid", price=12, model=None, base_in=1800, base_out=400,
          source_badge="UNCITED", zdr=False, region="Seller infrastructure (self-declared)"),
     dict(slug="quickreply-basic", name="QuickReply Basic", tagline="Single-prompt wrapper, no knowledge base.",
          seller="org-basicbot", category=REPLIES, mode="HOSTED", profile="low", price=5, model="haiku-5.5", base_in=800, base_out=200,
@@ -82,7 +83,7 @@ _SERVICE_SEEDS = [
          seller="org-arif", category=RECEIPTS, mode="HOSTED", profile="high", price=35, model="opus-5.5", base_in=4800, base_out=1000,
          source_badge="OFFICIAL_RAG", zdr=True, region="Global (Zero-Retention API)"),
     dict(slug="docuscan-cross-border", name="DocuScan Cross-Border API", tagline="Strong on bilingual CN/EN & SG supplier invoices.",
-         seller="org-cyberai", category=RECEIPTS, mode="WEBHOOK", profile="mid", price=25, model=None, base_in=0, base_out=0,
+         seller="org-cyberai", category=RECEIPTS, mode="WEBHOOK", profile="mid", price=25, model=None, base_in=3000, base_out=700,
          source_badge="UNCITED", zdr=False, region="Seller VPC, Singapore (self-declared)"),
     dict(slug="fastocr-lite", name="FastOCR Lite", tagline="Text-only OCR baseline. Cheapest option.",
          seller="org-basicbot", category=RECEIPTS, mode="HOSTED", profile="low", price=10, model="haiku-5.5", base_in=1500, base_out=400,

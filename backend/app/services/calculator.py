@@ -13,8 +13,10 @@ from .. import config
 OPTIONAL_DOCUMENT_FIELDS = ("supplier_ssm_or_reg", "supplier_tin", "invoice_number", "invoice_date_iso")
 
 
-def _myr_sen(amount_minor: int, currency: str) -> tuple[Decimal, int]:
-    rate = config.REFERENCE_FX_TO_MYR[currency]
+def _myr_sen(amount_minor: int, currency: str) -> tuple[Decimal | None, int | None]:
+    rate = config.REFERENCE_FX_TO_MYR.get(currency)
+    if rate is None:
+        return None, None
     return rate, int((Decimal(amount_minor) * rate).quantize(Decimal(1), rounding=ROUND_HALF_UP))
 
 
@@ -28,17 +30,20 @@ def check_receipt(output: dict) -> dict:
     mismatched = [field for field, value in expected.items() if output[field] != value]
     rate, grand_myr = _myr_sen(output["grand_total_minor"], output["original_currency"])
     unsupported = [f for f in OPTIONAL_DOCUMENT_FIELDS if f in output and output[f] is None]
+    check = {
+        "subtotal_from_lines_minor": lines_sum,
+        "expected_grand_total_minor": expected["grand_total_minor"],
+        "mismatched_fields": mismatched,
+        "fx_rate_source": config.FX_RATE_SOURCE,
+    }
+    if rate is None:
+        check["fx_note"] = f"No reference rate for {output['original_currency']}"
     return {
         **output,
-        "kedai_check": {
-            "subtotal_from_lines_minor": lines_sum,
-            "expected_grand_total_minor": expected["grand_total_minor"],
-            "mismatched_fields": mismatched,
-            "fx_rate_source": config.FX_RATE_SOURCE,
-        },
+        "kedai_check": check,
         "arithmetic_warning": bool(mismatched),
-        "needs_human_review": bool(output.get("needs_human_review")) or bool(mismatched),
-        "fx_rate_to_myr": float(rate),
+        "needs_human_review": bool(output.get("needs_human_review")) or bool(mismatched) or rate is None,
+        "fx_rate_to_myr": float(rate) if rate is not None else None,
         "grand_total_myr_sen": grand_myr,
         "unsupported_fields": unsupported,
     }

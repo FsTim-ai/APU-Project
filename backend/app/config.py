@@ -34,7 +34,14 @@ SEN_PER_USD = int(os.getenv("SEN_PER_USD", "420"))  # USD 1 = RM 4.20. TO VERIFY
 # TO VERIFY / REPLACE with the Bank Negara reference rate for each invoice date.
 REFERENCE_FX_TO_MYR = {"MYR": Decimal("1"), "SGD": Decimal("3.30"), "CNY": Decimal("0.60"), "USD": Decimal("4.20")}
 FX_RATE_SOURCE = "Demo static reference table (to verify; production uses the BNM rate for the invoice date)"
-MAX_CUSTOM_TEXT = 2000
+MAX_CUSTOM_TEXT = 2000           # characters per item
+MAX_TASK_ITEMS = 50              # items per task (one form submission)
+
+# Token estimation engine (token spec §5.4, form-first design §8)
+SAFETY_BUFFER = Decimal("1.25")                         # max = pred x m_p95 x buffer
+MIN_SIZE_SPREAD = Decimal("0.25")                       # below this input-size CV, fit ratio-only
+USAGE_JITTER = (Decimal("0.85"), Decimal("1.30"))       # simulated output-token spread around the true profile
+FORCE_OVERRUN_FACTOR = Decimal("3")                     # demo switch: force a task to reach its max
 
 
 def assert_safe_startup() -> None:
