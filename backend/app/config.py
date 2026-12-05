@@ -47,3 +47,7 @@ FORCE_OVERRUN_FACTOR = Decimal("3")                     # demo switch: force a t
 def assert_safe_startup() -> None:
     if APP_ENV == "production" and ALLOW_LOCAL_WEBHOOKS:
         raise RuntimeError("ALLOW_LOCAL_WEBHOOKS=true is forbidden when APP_ENV=production")
+
+# Personalised matching (form-first design §7): (quality, price, privacy) weights per SME priority.
+MATCH_WEIGHTS = {"QUALITY": (0.75, 0.15, 0.10), "BALANCED": (0.55, 0.35, 0.10), "PRICE": (0.35, 0.55, 0.10)}
+PRIVACY_FIT = {"PLATFORM_ENFORCED": 1.0, "SELF_DECLARED": 0.5}

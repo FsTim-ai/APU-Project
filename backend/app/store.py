@@ -67,7 +67,7 @@ CATEGORIES = {
 }
 
 # profile: high / mid / low  (see services/mock_ai.py)
-# rate = SME price per 1K tokens in sen; strengths = quality level per data segment ("*" = default).
+# rate = SME price per 1K tokens in sen (FastOCR 8: still cheapest, but a 52%-accurate tool must not tie the leader); strengths = quality level per data segment ("*" = default).
 # price = fixed SME price per job in sen (LEGACY until Task 12). base_in/out = each freelancer's true token profile,
 # used for simulated metering; webhooks have one too (their AI cost is theirs, so pricing.meter still charges 0).
 _SERVICE_SEEDS = [
@@ -93,7 +93,7 @@ _SERVICE_SEEDS = [
          source_badge="UNCITED", zdr=False, region="Seller VPC, Singapore (self-declared)"),
     dict(slug="fastocr-lite", name="FastOCR Lite", tagline="Text-only OCR baseline. Cheapest option.",
          seller="org-basicbot", category=RECEIPTS, mode="HOSTED", profile="low", price=10, model="haiku-5.5", base_in=1500, base_out=400,
-         rate=5, strengths={"*": "low"},
+         rate=8, strengths={"*": "low"},
          source_badge="UNCITED", zdr=True, region="Global (Zero-Retention API)"),
 ]
 
