@@ -5,6 +5,8 @@ import { ms } from "@/lib/format";
 import { type Service } from "@/lib/api";
 import { LANG_LABEL } from "@/lib/format";
 
+const TAG_LABEL: Record<string, string> = { BILINGUAL: "Bilingual text", SST: "SST lines", THERMAL: "Faded thermal print", SG_DELIVERY: "SG delivery", QTY_CHANGE: "Quantity change" };
+
 const Row = ({ k, v }: { k: string; v: React.ReactNode }) => (
   <div className="flex items-start justify-between gap-4 border-b border-border py-2 text-sm"><dt className="text-muted">{k}</dt><dd className="num text-right font-medium">{v}</dd></div>
 );
@@ -28,7 +30,8 @@ export default function EvidenceDrawer({ service, onClose }: { service: Service 
             <Row k="Failure rate" v={`${sc.error_rate_pct}%`} />
           </dl>
           <section>
-            <h3 className="mb-2 text-sm font-bold">Per-language accuracy</h3>
+            <h3 className="mb-2 text-sm font-bold">Accuracy per segment</h3>
+            <p className="mb-2 text-xs text-muted">Your quote weights these by how much of your batch falls in each segment.</p>
             <ul className="space-y-2">
               {Object.entries(sc.language_breakdown).map(([k, val]) => (
                 <li key={k} className="text-sm">
@@ -38,6 +41,12 @@ export default function EvidenceDrawer({ service, onClose }: { service: Service 
               ))}
             </ul>
           </section>
+          {sc.tag_breakdown && Object.keys(sc.tag_breakdown).length > 0 && <section>
+            <h3 className="mb-2 text-sm font-bold">Accuracy on harder cases</h3>
+            <ul className="flex flex-wrap gap-1.5">
+              {Object.entries(sc.tag_breakdown).map(([k, val]) => <li key={k} className="pill num bg-slate-100 text-foreground">{TAG_LABEL[k] ?? k} {val}%</li>)}
+            </ul>
+          </section>}
           <section>
             <h3 className="mb-2 text-sm font-bold">PDPA disclosure</h3>
             <dl>

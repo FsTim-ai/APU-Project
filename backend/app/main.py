@@ -58,7 +58,7 @@ def _version_out(v: dict | None) -> dict | None:
             "scorecard": None if not bm else {k: bm[k] for k in (
                 "composite_score", "total_cases", "passed_cases", "schema_field_score", "rubric_judge_score",
                 "citation_faithfulness_score", "language_breakdown", "cases_by_language", "latency_p50_ms", "latency_p95_ms",
-                "error_rate_pct", "judge_provider_used", "completed_at")}}
+                "error_rate_pct", "judge_provider_used", "completed_at")} | {"tag_breakdown": bm.get("tag_breakdown", {})}}
 
 
 def _typical_item_tokens(category_slug: str) -> int:

@@ -133,6 +133,7 @@ export async function streamTaskRun(id: string, onEvent: (e: TaskEvent) => void,
 export type Scorecard = {
   composite_score: number; total_cases: number; passed_cases: number; schema_field_score: number; rubric_judge_score: number;
   citation_faithfulness_score: number; language_breakdown: Record<string, number>; cases_by_language: Record<string, number>;
+  tag_breakdown?: Record<string, number>;
   latency_p50_ms: number; latency_p95_ms: number; error_rate_pct: number; judge_provider_used: string; completed_at: string;
 };
 export type Version = {

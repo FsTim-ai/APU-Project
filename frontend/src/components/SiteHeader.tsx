@@ -6,19 +6,20 @@ import Icon from "./Icon";
 import { useLang } from "@/lib/i18n";
 
 const NAV = [
+  { href: "/hire", label: "Hire for a job" },
+  { href: "/match", label: "Smart Match" },
+  { href: "/workspace", label: "My tasks" },
   { href: "/agents", label: "Explore Agents" },
-  { href: "/#categories", label: "Categories" },
-  { href: "/agents?collection=sme", label: "Solutions" },
-  { href: "/pricing", label: "Pricing" },
+  { href: "/developer", label: "Creator Studio" },
 ];
-const MORE = [{ href: "/match", label: "Smart Match (BM / EN / 中文)" }, { href: "/workspace", label: "My Workspace" }, { href: "/developer", label: "Creator Studio" }];
+const MORE = [{ href: "/#categories", label: "Categories" }, { href: "/pricing", label: "Pricing" }];
 
 export default function SiteHeader() {
   const { lang, setLang } = useLang();
   const [open, setOpen] = useState(false);
   const path = usePathname();
   useEffect(() => setOpen(false), [path]);
-  const active = (h: string) => (h.startsWith("/agents") ? path.startsWith("/agents") && !h.includes("?") : !h.includes("#") && !h.includes("?") && path === h);
+  const active = (h: string) => (h.startsWith("/agents") ? path.startsWith("/agents") && !h.includes("?") : h === "/hire" ? path.startsWith("/hire") : !h.includes("#") && !h.includes("?") && path === h);
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-white/90 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:px-6 lg:px-8">
@@ -39,8 +40,8 @@ export default function SiteHeader() {
               <button key={l} onClick={() => setLang(l)} aria-pressed={lang === l} className={`min-h-11 min-w-10 rounded-lg px-2 text-xs font-semibold ${lang === l ? "text-primary" : "text-slate-500 hover:bg-slate-100"}`}>{l.toUpperCase()}</button>
             ))}
           </div>
-          <Link href="/signin" className="hidden min-h-11 items-center rounded-lg px-3 text-sm font-medium text-slate-700 hover:bg-slate-100 md:flex">Sign In</Link>
-          <Link href="/signup" className="btn-primary hidden md:inline-flex">Get Started</Link>
+          <Link href="/signin" className="hidden min-h-11 items-center rounded-lg px-3 text-sm font-medium text-slate-700 hover:bg-slate-100 xl:flex">Sign In</Link>
+          <Link href="/hire" className="btn-primary hidden lg:inline-flex">Start a job</Link>
           <button className="flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-border md:hidden" aria-label="Menu" aria-expanded={open} aria-controls="mobile-nav" onClick={() => setOpen((o) => !o)}>
             <Icon name={open ? "x" : "menu"} />
           </button>
@@ -49,7 +50,7 @@ export default function SiteHeader() {
       {open && (
         <nav id="mobile-nav" className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-border bg-white px-4 pb-4 pt-2 md:hidden" aria-label="Mobile">
           {[...NAV, ...MORE].map((l) => <Link key={l.label} href={l.href} className="flex min-h-12 items-center rounded-lg px-3 text-base font-medium hover:bg-slate-50">{l.label}</Link>)}
-          <div className="mt-2 grid grid-cols-2 gap-2"><Link href="/signin" className="btn-ghost">Sign In</Link><Link href="/signup" className="btn-primary">Get Started</Link></div>
+          <div className="mt-2 grid grid-cols-2 gap-2"><Link href="/signin" className="btn-ghost">Sign In</Link><Link href="/hire" className="btn-primary">Start a job</Link></div>
           <div className="mt-3 flex items-center gap-2 text-sm text-muted" role="group" aria-label="Language">Language:
             {(["en", "bm"] as const).map((l) => <button key={l} onClick={() => setLang(l)} aria-pressed={lang === l} className={`min-h-11 min-w-11 rounded-lg px-2 font-semibold ${lang === l ? "bg-primary text-white" : "border border-border"}`}>{l.toUpperCase()}</button>)}</div>
         </nav>

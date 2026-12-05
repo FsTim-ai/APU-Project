@@ -257,3 +257,13 @@ def test_sandbox_stream_runs_a_single_version_demo():
         events = [json.loads(l[6:]) for l in r.iter_lines() if l.startswith("data: ")]
     assert [e["status"] for e in events if e["type"] == "result"] == ["COMPLETED"]
     assert events[-1]["type"] == "done"
+
+
+def test_service_scorecard_exposes_segment_and_tag_breakdown():
+    from fastapi.testclient import TestClient
+    from app.main import app
+    svc = next(s for s in TestClient(app).get("/v1/categories/myinvois-receipt-extraction/services").json()["services"]
+               if s["slug"] == "myinvois-vision-rag")
+    sc = svc["verified_version"]["scorecard"]
+    assert set(sc["language_breakdown"]) >= {"CNY", "MYR"}
+    assert sc["tag_breakdown"]["SST"] > 0

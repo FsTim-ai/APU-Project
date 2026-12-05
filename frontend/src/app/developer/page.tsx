@@ -6,13 +6,14 @@ import { perItem, rm } from "@/lib/format";
 
 type Earn = { gross_sen: number; platform_fee_sen: number; inference_recovery_sen: number; net_earned_sen: number; paid_out_sen: number; withdrawable_sen: number; paid_runs: number };
 type Overview = { seller: { id: string; name: string; verification_badge: string }; earnings: Earn; verification_fee_sen: number;
-  services: (Service & { config: { system_prompt?: string; webhook_url?: string; temperature?: number }; versions: Version[] })[] };
+  services: (Service & { rate_floor_sen_per_1k: number; config: { system_prompt?: string; webhook_url?: string; temperature?: number }; versions: Version[] })[] };
 
 export default function Developer() {
   const [sellers, setSellers] = useState<{ id: string; name: string }[]>([]);
   const [sid, setSid] = useState("org-arif");
   const [ov, setOv] = useState<Overview | null>(null);
   const [edit, setEdit] = useState<Record<string, string>>({});
+  const [rates, setRates] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -26,6 +27,8 @@ export default function Developer() {
   }
   const save = (s: Overview["services"][number]) => act(s.slug, () => api<any>(`/v1/developer/services/${s.slug}/edit`, { method: "POST", seller: sid,
     body: JSON.stringify(s.execution_mode === "HOSTED" ? { system_prompt: edit[s.slug] } : { webhook_url: edit[s.slug] }) }), (r) => r.message);
+  const saveRate = (s: Overview["services"][number]) => act(`rate-${s.slug}`, () => api<any>(`/v1/developer/services/${s.slug}/edit`, { method: "POST", seller: sid,
+    body: JSON.stringify({ rate_sen_per_1k: Number(rates[s.slug]) }) }), (r) => { setRates((x) => { const { [s.slug]: _, ...rest } = x; return rest; }); return r.message; });
   const verify = (v: Version) => act(v.id, () => api<any>(`/v1/developer/versions/${v.id}/verify`, { method: "POST", seller: sid }), (r) => `Verified as ${r.version.tier}. Fee: ${rm(r.fee_charged_sen)} (simulated).`);
   const payout = () => act("payout", () => api<any>("/v1/developer/payout/simulate", { method: "POST", seller: sid }), (r) => `Simulated FPX payout of ${rm(r.paid_out_sen)}.`);
 
@@ -49,6 +52,13 @@ export default function Developer() {
             return (<article key={s.slug} className="card p-4"><div className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="font-bold">{s.name}</h3><p className="text-xs text-muted">{s.execution_mode === "HOSTED" ? "Platform-hosted" : "External webhook"} · {s.rate_sen_per_1k} sen / 1K tokens ({perItem(s.item_likely_sen)})</p></div>
               <TierBadge tier={latest.tier} score={latest.scorecard?.composite_score} status={need ? latest.status : undefined} /></div>
               <ul className="num mt-2 space-y-0.5 text-xs text-muted">{s.versions.map((v) => <li key={v.id}>v{v.version_number} · {v.config_hash} · {v.status}</li>)}</ul>
+              <div className="mt-3 flex flex-wrap items-end gap-2">
+                <label className="text-sm font-medium">Your rate (sen per 1K tokens)
+                  <input className="input num mt-1 w-32" type="number" min={s.rate_floor_sen_per_1k} step="1" value={rates[s.slug] ?? String(s.rate_sen_per_1k)}
+                    onChange={(x) => setRates({ ...rates, [s.slug]: x.target.value })} /></label>
+                <button className="btn-ghost" disabled={busy === `rate-${s.slug}` || rates[s.slug] === undefined || !(Number(rates[s.slug]) >= 1)} onClick={() => saveRate(s)}>Save rate</button>
+                <span className="pb-2 text-xs text-muted">Floor {s.rate_floor_sen_per_1k} sen (AI cost × safety factor). Quotes already given keep their rate.</span>
+              </div>
               <label className="mt-3 block text-sm font-medium">{field}
                 <textarea className="input mt-1 min-h-20 text-sm" value={edit[s.slug] ?? (s.execution_mode === "HOSTED" ? s.config.system_prompt : s.config.webhook_url) ?? ""} onChange={(x) => setEdit({ ...edit, [s.slug]: x.target.value })} /></label>
               <div className="mt-2 flex flex-col gap-2 sm:flex-row"><button className="btn-ghost" disabled={busy === s.slug || edit[s.slug] === undefined} onClick={() => save(s)}>Save as new version</button>
