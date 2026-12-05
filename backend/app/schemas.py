@@ -34,6 +34,13 @@ class InvoiceLineItem(BaseModel):
     tax_type: Literal["SST_6", "SST_8", "SST_10", "EXEMPT", "OUT_OF_SCOPE_CROSS_BORDER"]
 
 
+class KedaiArithmeticCheck(BaseModel):
+    subtotal_from_lines_minor: int
+    expected_grand_total_minor: int
+    mismatched_fields: list[str]
+    fx_rate_source: str
+
+
 class MyInvoisExtractionOutput(BaseModel):
     supplier_name: str
     supplier_ssm_or_reg: str | None = None
@@ -49,6 +56,11 @@ class MyInvoisExtractionOutput(BaseModel):
     needs_human_review: bool = False
     line_items: list[InvoiceLineItem]
     citations: list[CitationRef] = []
+    # Set by kedAI's deterministic calculator after validation, never trusted from the model (FR-5.4, FR-6.5):
+    kedai_check: KedaiArithmeticCheck | None = None
+    fx_rate_to_myr: float | None = None
+    grand_total_myr_sen: int | None = None
+    unsupported_fields: list[str] = Field(default_factory=list)
 
 
 SCHEMA_REGISTRY = {

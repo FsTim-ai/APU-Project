@@ -9,23 +9,15 @@ import uuid
 from collections import Counter
 from typing import Awaitable, Callable
 
-from pydantic import ValidationError
-
 from .. import config, store
-from ..schemas import SCHEMA_REGISTRY
 from ..seed_cases import REPLIES
-from . import mock_ai, pii_shield
+from . import mock_ai, pii_shield, pricing
 from .benchmark import LATENCY_BAND, _sim_latencies
 from .ssrf_client import WebhookError, call_webhook
+from .validation import validate_and_check
 
 Emit = Callable[[str], Awaitable[None]]
-
-
-def _validate(schema_key: str, output: dict) -> dict:
-    try:
-        return SCHEMA_REGISTRY[schema_key].model_validate(output).model_dump()
-    except ValidationError as e:
-        raise WebhookError("FAILED_SCHEMA", f"Output failed schema validation ({e.error_count()} errors)")
+NO_USAGE = {"input_tokens": 0, "output_tokens": 0, "inference_cost_sen": 0}  # failed jobs are never charged
 
 
 async def execute(svc: dict, version: dict, text: str, pii_mask: bool, emit: Emit, force_fail: str | None = None) -> dict:
@@ -50,7 +42,7 @@ async def execute(svc: dict, version: dict, text: str, pii_mask: bool, emit: Emi
                     raise WebhookError({"timeout": "FAILED_TIMEOUT", "schema": "FAILED_SCHEMA"}.get(force_fail, "FAILED_UPSTREAM"),
                                        f"Simulated {force_fail} failure")
             raw = mock_ai.run_extractor(svc["category"], text, svc["profile"])
-            output = _validate(schema_key, raw)
+            output = validate_and_check(schema_key, raw)
         else:
             mapping: dict[str, str] = {}
             send_text = text
@@ -67,13 +59,13 @@ async def execute(svc: dict, version: dict, text: str, pii_mask: bool, emit: Emi
                     "pii_shield_applied": pii_mask, "input": {"text": send_text, "files": []}}
             data = await call_webhook(version["config"].get("webhook_url") or svc["webhook_url"], config.DEMO_WEBHOOK_SECRET, run_id, body)
             await emit("validating_schema")
-            output = _validate(schema_key, pii_shield.rehydrate(data["output"], mapping))
+            output = validate_and_check(schema_key, pii_shield.rehydrate(data["output"], mapping))
         latency = int((time.perf_counter() - started) * 1000)
         return {"status": "COMPLETED", "output": output, "citations": output.get("citations", []), "latency_ms": latency,
-                "pii_redacted_count": redacted, "error": None}
+                "pii_redacted_count": redacted, "error": None, "usage": pricing.meter(svc, text)}
     except WebhookError as e:
         return {"status": e.kind, "output": None, "citations": [], "latency_ms": int((time.perf_counter() - started) * 1000),
-                "pii_redacted_count": redacted, "error": str(e)}
+                "pii_redacted_count": redacted, "error": str(e), "usage": NO_USAGE}
 
 
 # ----------------------------------------------------------------------------- field diff

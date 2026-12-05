@@ -182,7 +182,7 @@ def _find_total(text: str, label: str) -> int | None:
 
 def _date_iso(text: str) -> str | None:
     # Prefer the value next to a "Date" label so IDs like 900101-14-5566 are never mistaken for a date.
-    labelled = re.search(r"(?i)date[:\s]*([0-9/\-]{8,10})", text)
+    labelled = re.search(r"(?i)\bdate\b[:\s]*([0-9/\-]{8,10})", text)
     scopes = [labelled.group(1)] if labelled else []
     scopes.append(text)
     for scope in scopes:

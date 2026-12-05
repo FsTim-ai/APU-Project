@@ -6,10 +6,11 @@ import hashlib
 import statistics
 from collections import defaultdict
 
-from ..schemas import SCHEMA_REGISTRY
 from ..seed_cases import REPLIES, hidden_cases
 from . import mock_ai
 from .rag import chunk_exists
+from .ssrf_client import WebhookError
+from .validation import RECEIPT_SCHEMA, validate_and_check
 
 WEIGHTS = {REPLIES: (0.55, 0.25, 0.20)}
 DEFAULT_WEIGHTS = (0.60, 0.15, 0.25)
@@ -71,18 +72,18 @@ def run_benchmark(category_slug: str, profile: str, version_key: str) -> dict:
     """Execute all hidden cases and return the benchmark_runs payload."""
     cases = hidden_cases(category_slug)
     scorer = score_reply_case if category_slug == REPLIES else score_receipt_case
-    schema = SCHEMA_REGISTRY[SCHEMA_KEY.get(category_slug, "MyInvoisExtractionOutput.v1")]
+    schema_key = SCHEMA_KEY.get(category_slug, RECEIPT_SCHEMA)
     fields, judges, cited, valid_cited, passed, schema_valid = [], [], 0, 0, 0, 0
     by_lang: dict[str, list[float]] = defaultdict(list)
     for case in cases:
         raw = mock_ai.run_extractor(category_slug, case["text"], profile)
         try:
-            schema.model_validate(raw)
+            out = validate_and_check(schema_key, raw)
             schema_ok = True
-        except Exception:
+        except WebhookError:
             schema_ok = False
         schema_valid += 1 if schema_ok else 0
-        f, j, cites = scorer(case, raw) if schema_ok else (0.0, 0.0, [])
+        f, j, cites = scorer(case, out) if schema_ok else (0.0, 0.0, [])
         fields.append(f); judges.append(j)
         cited += len(cites)
         valid_cited += sum(1 for c in cites if chunk_exists(c))

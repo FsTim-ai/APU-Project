@@ -1,5 +1,6 @@
 """Runtime configuration (env driven). Defaults make the MVP runnable with zero setup."""
 import os
+from decimal import Decimal
 
 APP_ENV = os.getenv("APP_ENV", "development")
 ALLOW_LOCAL_WEBHOOKS = os.getenv("ALLOW_LOCAL_WEBHOOKS", "true").lower() == "true"
@@ -19,6 +20,20 @@ PLATFORM_FEE_HOSTED_BPS = 2000   # 20 %
 PLATFORM_FEE_WEBHOOK_BPS = 1500  # 15 %
 DEV_VERIFICATION_FEE_SEN = 5000  # RM 50.00 (simulated)
 FREE_CUSTOM_RUNS_PER_HOUR = 5
+WALLET_TOPUP_OPTIONS_SEN = (1000, 2500, 5000)  # RM 10 / 25 / 50
+PRICE_FLOOR_FACTOR = Decimal("1.35")            # hosted price >= estimated max AI cost x 1.35 (EC-10)
+
+# Model prices in nano-USD per token (USD per million tokens x 1000). TO VERIFY at anthropic.com/pricing.
+MODEL_PRICES_NUSD_PER_TOKEN = {
+    "opus-5.5": {"input": 4000, "output": 20000},   # USD 4 / USD 20 per million
+    "haiku-5.5": {"input": 100, "output": 500},     # USD 0.10 / USD 0.50 per million (prompts up to 100K)
+}
+SEN_PER_USD = int(os.getenv("SEN_PER_USD", "420"))  # USD 1 = RM 4.20. TO VERIFY.
+
+# Demo reference rates (MYR per 1 unit of currency), used by the deterministic calculator.
+# TO VERIFY / REPLACE with the Bank Negara reference rate for each invoice date.
+REFERENCE_FX_TO_MYR = {"MYR": Decimal("1"), "SGD": Decimal("3.30"), "CNY": Decimal("0.60"), "USD": Decimal("4.20")}
+FX_RATE_SOURCE = "Demo static reference table (to verify; production uses the BNM rate for the invoice date)"
 MAX_CUSTOM_TEXT = 2000
 
 

@@ -1,7 +1,8 @@
 """In-memory data store seeded at startup.
 
 Mirrors the SQL schema in design.md (organizations, task_categories, ai_services,
-service_versions, wallets, subscriptions, payments, execution_runs, ledger_entries).
+service_versions, wallets, payments, execution_runs, ledger_entries). Prices are fixed per job;
+there are no monthly plans or quotas (PRD §6.2).
 Swap this module for async SQLAlchemy repositories over Supabase Postgres without touching
 the executor / ledger / benchmark logic.
 """
@@ -66,25 +67,46 @@ CATEGORIES = {
 }
 
 # profile: high / mid / low  (see services/mock_ai.py)
+# price = fixed SME price per job in sen. Hosted freelancers are metered on model + base tokens (services/pricing.py).
 _SERVICE_SEEDS = [
     dict(slug="pasarchat-pro", name="PasarChat Pro MY-SG", tagline="Manglish-native replies with store-policy citations.",
-         seller="org-lembah", category=REPLIES, mode="HOSTED", profile="high", price=15, monthly=3900, quota=300, inference=3,
+         seller="org-lembah", category=REPLIES, mode="HOSTED", profile="high", price=15, model="opus-5.5", base_in=2800, base_out=500,
          source_badge="MERCHANT_RAG", zdr=True, region="Global (Zero-Retention API)"),
     dict(slug="warungbot-webhook-v2", name="WarungBot Webhook v2", tagline="Fast, cheap third-party Python webhook.",
-         seller="org-arif", category=REPLIES, mode="WEBHOOK", profile="mid", price=12, monthly=2900, quota=300, inference=0,
+         seller="org-arif", category=REPLIES, mode="WEBHOOK", profile="mid", price=12, model=None, base_in=0, base_out=0,
          source_badge="UNCITED", zdr=False, region="Seller infrastructure (self-declared)"),
     dict(slug="quickreply-basic", name="QuickReply Basic", tagline="Single-prompt wrapper, no knowledge base.",
-         seller="org-basicbot", category=REPLIES, mode="HOSTED", profile="low", price=5, monthly=None, quota=None, inference=2,
+         seller="org-basicbot", category=REPLIES, mode="HOSTED", profile="low", price=5, model="haiku-5.5", base_in=800, base_out=200,
          source_badge="UNCITED", zdr=True, region="Global (Zero-Retention API)"),
     dict(slug="myinvois-vision-rag", name="MyInvois Vision+RAG Extractor", tagline="Vision extraction + LHDN code RAG with citations.",
-         seller="org-arif", category=RECEIPTS, mode="HOSTED", profile="high", price=35, monthly=5900, quota=300, inference=8,
+         seller="org-arif", category=RECEIPTS, mode="HOSTED", profile="high", price=35, model="opus-5.5", base_in=4800, base_out=1000,
          source_badge="OFFICIAL_RAG", zdr=True, region="Global (Zero-Retention API)"),
     dict(slug="docuscan-cross-border", name="DocuScan Cross-Border API", tagline="Strong on bilingual CN/EN & SG supplier invoices.",
-         seller="org-cyberai", category=RECEIPTS, mode="WEBHOOK", profile="mid", price=25, monthly=4500, quota=300, inference=0,
+         seller="org-cyberai", category=RECEIPTS, mode="WEBHOOK", profile="mid", price=25, model=None, base_in=0, base_out=0,
          source_badge="UNCITED", zdr=False, region="Seller VPC, Singapore (self-declared)"),
     dict(slug="fastocr-lite", name="FastOCR Lite", tagline="Text-only OCR baseline. Cheapest option.",
-         seller="org-basicbot", category=RECEIPTS, mode="HOSTED", profile="low", price=10, monthly=None, quota=None, inference=3,
+         seller="org-basicbot", category=RECEIPTS, mode="HOSTED", profile="low", price=10, model="haiku-5.5", base_in=1500, base_out=400,
          source_badge="UNCITED", zdr=True, region="Global (Zero-Retention API)"),
+]
+
+JOB_UNIT = {REPLIES: "REPLY", RECEIPTS: "RECEIPT"}
+
+# Free general chatbot run by hand on the same hidden cases with the same brief (FR-2.3, FR-B.3).
+# Shown on every comparison page for reference; never hireable; "Not yet measured" until recorded.
+BASELINE_TOOL = "Free general chatbot (ChatGPT free tier)"
+BASELINES: dict[str, dict] = {}
+# Fill in after running the baseline by hand, e.g.
+# {REPLIES: {"passed_cases": 11, "total_cases": 20, "composite_score": 58.5, "measured_on": "2026-12-06", "tool": BASELINE_TOOL}}
+MEASURED_BASELINES: dict[str, dict] = {}
+
+# Shown when Smart Matching finds no live category (FR-SM.3).
+NEXT_CATEGORIES = [
+    {"slug": "ledger-audit-review", "title_en": "Ledger Audit Review", "title_bm": "Semakan Audit Lejar",
+     "pitch_en": "For audit-exempt companies: flags duplicates, SST mismatches and FX errors with the row and rule. Not a statutory audit."},
+    {"slug": "sales-analytics", "title_en": "Sales Analytics", "title_bm": "Analitik Jualan",
+     "pitch_en": "Trends and plain-language insights from your sales data."},
+    {"slug": "cash-flow-projection", "title_en": "Cash-Flow Projection", "title_bm": "Unjuran Aliran Tunai",
+     "pitch_en": "Best, base and worst-case scenarios from past P&L. Not financial advice."},
 ]
 
 SERVICES: dict[str, dict] = {}
@@ -125,22 +147,39 @@ def reset_services() -> None:
     for s in _SERVICE_SEEDS:
         svc = {
             "slug": s["slug"], "name": s["name"], "tagline": s["tagline"], "seller_org_id": s["seller"], "category": s["category"],
-            "execution_mode": s["mode"], "profile": s["profile"], "price_per_run_sen": s["price"],
-            "monthly_plan_price_sen": s["monthly"], "monthly_plan_quota": s["quota"], "inference_cost_sen": s["inference"],
+            "execution_mode": s["mode"], "profile": s["profile"], "price_per_job_sen": s["price"], "job_unit": JOB_UNIT[s["category"]],
+            "model_alias": s["model"], "base_input_tokens": s["base_in"], "base_output_tokens": s["base_out"],
             "source_badge": s["source_badge"], "_zdr": s["zdr"], "_region": s["region"],
             "webhook_url": config.DEMO_WEBHOOK_URL if s["mode"] == "WEBHOOK" else None,
             "active_verified_version_id": None, "versions": [], "runs_total": 0, "runs_failed": 0,
         }
-        cfg = ({"model_alias": "fast-vision-v1" if s["category"] == RECEIPTS else "fast-text-v1", "system_prompt": f"You are {s['name']}.",
+        cfg = ({"model_alias": s["model"], "system_prompt": f"You are {s['name']}.",
                 "temperature": 0.1, "top_k": 4} if s["mode"] == "HOSTED" else {"webhook_url": svc["webhook_url"], "schema_key": CATEGORIES[s["category"]]["schema_key"]})
         v = _make_version(svc, 1, cfg, verified=True)
         svc["versions"].append(v["id"]); VERSIONS[v["id"]] = v
         SERVICES[svc["slug"]] = svc
+    reset_baselines()
+
+
+def reset_baselines() -> None:
+    BASELINES.clear()
+    for slug in CATEGORIES:
+        BASELINES[slug] = {"slug": f"baseline-{slug}", "name": "Free chatbot baseline", "category": slug, "tool": BASELINE_TOOL,
+                           "is_reference_baseline": True, "status": "NOT_MEASURED", "scorecard": None}
+        if slug in MEASURED_BASELINES:
+            record_baseline(slug, MEASURED_BASELINES[slug])
+
+
+def record_baseline(category_slug: str, result: dict) -> dict:
+    base = BASELINES[category_slug]
+    base.update(status="MEASURED", tool=result["tool"], scorecard={
+        "passed_cases": result["passed_cases"], "total_cases": result["total_cases"],
+        "composite_score": result["composite_score"], "measured_on": result["measured_on"], "notes": result.get("notes")})
+    return base
 
 
 # ---- money state ---------------------------------------------------------------------
 WALLETS: dict[str, dict] = {}
-SUBSCRIPTIONS: list[dict] = []
 PAYMENTS: dict[str, dict] = {}       # keyed by idempotency key
 RUNS: list[dict] = []
 LEDGER: list[dict] = []
@@ -148,7 +187,7 @@ RATE_LIMIT: dict[str, list[float]] = {}
 
 
 def reset_money() -> None:
-    WALLETS.clear(); SUBSCRIPTIONS.clear(); PAYMENTS.clear(); RUNS.clear(); LEDGER.clear(); RATE_LIMIT.clear()
+    WALLETS.clear(); PAYMENTS.clear(); RUNS.clear(); LEDGER.clear(); RATE_LIMIT.clear()
     WALLETS[SME_ORG_ID] = {"org_id": SME_ORG_ID, "available_balance_sen": 0, "held_balance_sen": 0}
 
 

@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 
 from . import config, store
 from .seed_cases import REPLIES, public_samples
-from .services import executor, ledger, matcher
+from .services import executor, ledger, matcher, pricing
 from .services.benchmark import run_benchmark
 from .services.ssrf_client import WebhookError, resolve_and_validate
 
@@ -64,9 +64,9 @@ def _service_out(svc: dict) -> dict:
     latest = store.latest_version(svc["slug"])
     return {
         "slug": svc["slug"], "name": svc["name"], "tagline": svc["tagline"], "category": svc["category"],
-        "execution_mode": svc["execution_mode"], "price_per_run_sen": svc["price_per_run_sen"],
-        "monthly_plan_price_sen": svc["monthly_plan_price_sen"], "monthly_plan_quota": svc["monthly_plan_quota"],
-        "source_badge": svc["source_badge"],
+        "execution_mode": svc["execution_mode"], "price_per_job_sen": svc["price_per_job_sen"], "job_unit": svc["job_unit"],
+        "price_per_run_sen": svc["price_per_job_sen"],  # LEGACY alias for the current frontend; remove with it
+        "source_badge": svc["source_badge"], "is_reference_baseline": False,
         "seller": {"id": seller["id"], "name": seller["name"], "badge": seller["verification_badge"]},
         "verified_version": _version_out(active),
         "latest_version": _version_out(latest) if latest["id"] != (active or {}).get("id") else None,
@@ -77,7 +77,8 @@ def _service_out(svc: dict) -> dict:
 
 def _category_out(c: dict) -> dict:
     svcs = [s for s in store.SERVICES.values() if s["category"] == c["slug"] and store.active_version(s["slug"])]
-    return {**c, "service_count": len(svcs), "from_price_sen": min((s["price_per_run_sen"] for s in svcs), default=0)}
+    return {**c, "service_count": len(svcs), "job_unit": store.JOB_UNIT[c["slug"]],
+            "from_price_sen": min((s["price_per_job_sen"] for s in svcs), default=0)}
 
 
 def _ssm_display(org: dict) -> str | None:
@@ -92,13 +93,19 @@ async def warmup():
 
 class MatchIn(BaseModel):
     text: str = Field(..., min_length=3, max_length=2000)
-    budget_rm: int | None = Field(None, ge=0, le=100000)
+    budget_per_job_sen: int | None = Field(None, ge=1, le=100_000)
     languages: list[str] = []
 
 
 @app.post("/v1/match")
 async def match(body: MatchIn):
-    return matcher.match(body.text, body.budget_rm, body.languages, store.CATEGORIES, store.SERVICES, lambda s: store.active_version(s))
+    return matcher.match(body.text, body.budget_per_job_sen, body.languages, store.CATEGORIES, store.SERVICES,
+                         lambda s: store.active_version(s), store.NEXT_CATEGORIES)
+
+
+@app.get("/v1/next-categories")
+async def next_categories():
+    return store.NEXT_CATEGORIES
 
 
 @app.get("/v1/categories")
@@ -113,7 +120,7 @@ async def category_services(slug: str):
         raise HTTPException(404, "Unknown category")
     svcs = [_service_out(s) for s in store.SERVICES.values() if s["category"] == slug]
     samples = [{k: s[k] for k in ("id", "title", "language_tag", "text", "hint")} for s in public_samples(slug)]
-    return {"category": _category_out(cat), "services": svcs, "samples": samples}
+    return {"category": _category_out(cat), "services": svcs, "baseline": store.BASELINES[slug], "samples": samples}
 
 
 @app.get("/v1/sellers/{org_id}")
@@ -126,14 +133,15 @@ async def seller(org_id: str):
                  "config_hash": v["config_hash"][:12]} for s in svcs for v in (store.VERSIONS[i] for i in s["versions"])]
     runs = sum(s["runs_total"] for s in svcs); failed = sum(s["runs_failed"] for s in svcs)
     p95 = max((store.active_version(s["slug"])["benchmark"]["latency_p95_ms"] for s in svcs if store.active_version(s["slug"])), default=None)
-    rentals = sum(1 for r in store.RUNS if r["seller_id"] == org_id and r["status"] == "COMPLETED")
+    jobs_done = sum(1 for r in store.RUNS if r["seller_id"] == org_id and r["status"] == "COMPLETED")
     modes = {s["execution_mode"] for s in svcs}
     return {"id": org["id"], "name": org["name"], "bio": org["bio"], "badge": org["verification_badge"], "ssm_number": _ssm_display(org),
             "services": [_service_out(s) for s in svcs], "version_log": versions, "success_rate_30d": round(100 * (1 - failed / runs), 1) if runs else 100.0,
-            "p95_latency_ms": p95, "paid_runs": rentals,
+            "p95_latency_ms": p95, "paid_runs": jobs_done,
             "privacy_attestation": ("Hosted services run on kedAI infrastructure: Platform-Enforced storage in Singapore." if modes == {"HOSTED"}
                                     else "Includes external webhook services: privacy is Self-Declared by the seller."),
-            "reviews": [{"author": a, "rating": r, "text": t, "verified": True} for a, r, t in store.REVIEWS.get(org_id, [])]}
+            "reviews": [{"author": a, "rating": r, "text": t, "verified": False, "simulated": True, "label": "Simulated"}
+                        for a, r, t in store.REVIEWS.get(org_id, [])]}
 
 
 # ----------------------------------------------------------------------------- sandbox (steps 4-6)
@@ -220,38 +228,39 @@ def _sse(obj: dict) -> str:
 # ----------------------------------------------------------------------------- checkout + workspace (step 7)
 class CheckoutIn(BaseModel):
     service_slug: str
-    plan: str = Field(..., pattern="^(WALLET|MONTHLY)$")
+    plan: str = "WALLET"  # only the prepaid wallet exists; monthly plans were removed (PRD §6.2)
     topup_sen: int | None = None
     method: str = Field("SIM_DUITNOW_QR", pattern="^(SIM_DUITNOW_QR|SIM_FPX|SIM_GRABPAY|SIM_CARD)$")
 
 
+def _is_baseline(slug: str) -> bool:
+    return any(b["slug"] == slug for b in store.BASELINES.values())
+
+
 @app.post("/v1/checkout/simulate")
 async def checkout(body: CheckoutIn, idempotency_key: str = Header(...)):
+    if body.plan != "WALLET":
+        raise HTTPException(422, "Monthly plans are no longer offered. Top up your wallet and pay a fixed price per job.")
+    if _is_baseline(body.service_slug):
+        raise HTTPException(422, "The free-chatbot baseline is shown for comparison only and cannot be hired.")
     svc = store.SERVICES.get(body.service_slug)
     if not svc:
         raise HTTPException(404, "Unknown service")
-    if body.plan == "MONTHLY":
-        if not svc["monthly_plan_price_sen"]:
-            raise HTTPException(422, "This service has no monthly plan")
-        purpose, amount = "MONTHLY_SUBSCRIPTION", svc["monthly_plan_price_sen"]
-    else:
-        if body.topup_sen not in (1000, 2500, 5000):
-            raise HTTPException(422, "Top-up must be RM 10, RM 25 or RM 50")
-        purpose, amount = "WALLET_TOPUP", body.topup_sen
-    pay, created = ledger.simulate_payment(store.SME_ORG_ID, idempotency_key, purpose, body.method, amount, svc["slug"])
+    if body.topup_sen not in config.WALLET_TOPUP_OPTIONS_SEN:
+        raise HTTPException(422, "Top-up must be RM 10, RM 25 or RM 50")
+    pay, created = ledger.simulate_payment(store.SME_ORG_ID, idempotency_key, "WALLET_TOPUP", body.method, body.topup_sen, svc["slug"])
     return {"payment": pay, "created": created, "banner": "SIMULATION — NO REAL MONEY CHARGED", "workspace": _workspace()}
 
 
-def _rented_slugs() -> list[str]:
+def _hired_slugs() -> list[str]:
     return list(dict.fromkeys(p["service_slug"] for p in store.PAYMENTS.values() if p["org_id"] == store.SME_ORG_ID and p.get("service_slug")))
 
 
 def _workspace() -> dict:
     w = store.WALLETS[store.SME_ORG_ID]
-    subs = [{**s, "service_name": store.SERVICES[s["service_slug"]]["name"], "remaining": s["quota_total"] - s["quota_used"] - s["quota_held"]}
-            for s in store.SUBSCRIPTIONS if s["buyer_org_id"] == store.SME_ORG_ID]
-    return {"org": store.ORGS[store.SME_ORG_ID], "wallet": w, "subscriptions": subs,
-            "rented_services": [_service_out(store.SERVICES[s]) for s in _rented_slugs()],
+    hired = [_service_out(store.SERVICES[s]) for s in _hired_slugs()]
+    return {"org": store.ORGS[store.SME_ORG_ID], "wallet": w, "hired_services": hired,
+            "rented_services": hired, "subscriptions": [],  # LEGACY keys for the current frontend; remove with it
             "runs": [r for r in reversed(store.RUNS) if r["buyer_org_id"] == store.SME_ORG_ID][:15]}
 
 
@@ -272,8 +281,8 @@ async def run_paid(body: RunIn):
     svc = store.SERVICES.get(body.service_slug)
     if not svc:
         raise HTTPException(404, "Unknown service")
-    if body.service_slug not in _rented_slugs():
-        raise HTTPException(402, "Rent this service first (simulated checkout).")
+    if body.service_slug not in _hired_slugs():
+        raise HTTPException(402, "Hire this freelancer first: top up your wallet (simulated checkout).")
     version = store.active_version(svc["slug"])
     run_id = str(uuid.uuid4())
     try:
@@ -285,8 +294,9 @@ async def run_paid(body: RunIn):
     res = await executor.execute(svc, version, body.input_text, body.pii_mask, _noop, force_fail=body.simulate_failure)
     svc["runs_total"] += 1
     split = None
+    usage = res["usage"]
     if res["status"] == "COMPLETED":
-        split = ledger.capture(store.SME_ORG_ID, svc, run_id, hold)
+        split = ledger.capture(store.SME_ORG_ID, svc, run_id, hold, usage["inference_cost_sen"])
         settlement = "CAPTURED"
     else:
         svc["runs_failed"] += 1
@@ -294,7 +304,9 @@ async def run_paid(body: RunIn):
         settlement = "RELEASED_VOID"
     run = {"id": run_id, "buyer_org_id": store.SME_ORG_ID, "service_slug": svc["slug"], "service_name": svc["name"], "seller_id": svc["seller_org_id"],
            "billing_mode": hold["mode"], "settlement_state": settlement, "status": res["status"], "latency_ms": res["latency_ms"],
-           "charged_sen": split["gross_sen"] if split else 0, "pii_redacted_count": res["pii_redacted_count"], "created_at": store.now()}
+           "charged_sen": split["gross_sen"] if split else 0, "pii_redacted_count": res["pii_redacted_count"],
+           "input_tokens": usage["input_tokens"], "output_tokens": usage["output_tokens"],
+           "inference_cost_sen": split["inference"] if split else 0, "created_at": store.now()}
     store.RUNS.append(run)
     return {"run": run, "result": res, "split": split, "workspace": _workspace(),
             "message": None if split else "Service failed — RM 0.00 charged (Auto-Protected by kedAI)"}
@@ -320,8 +332,12 @@ async def dev_overview(x_demo_seller: str | None = Header(None)):
     for s in store.SERVICES.values():
         if s["seller_org_id"] != o["id"]:
             continue
+        typical = pricing.meter(s, "x" * 200)  # a typical short input, for the developer's cost view
         svcs.append({**_service_out(s), "config": store.latest_version(s["slug"])["config"], "versions": [_version_out(store.VERSIONS[i]) for i in s["versions"]],
-                     "inference_cost_sen": s["inference_cost_sen"]})
+                     "model_alias": s["model_alias"],
+                     "estimated_tokens": {"input": typical["input_tokens"], "output": typical["output_tokens"]},
+                     "estimated_inference_cost_sen": typical["inference_cost_sen"],
+                     "price_floor_sen": pricing.price_floor_sen(s)})
     return {"seller": o, "services": svcs, "earnings": ledger.earnings(o["id"]), "verification_fee_sen": config.DEV_VERIFICATION_FEE_SEN}
 
 
@@ -329,7 +345,7 @@ class EditIn(BaseModel):
     system_prompt: str | None = None
     temperature: float | None = Field(None, ge=0, le=1)
     webhook_url: str | None = None
-    price_per_run_sen: int | None = None
+    price_per_job_sen: int | None = Field(None, ge=1)
 
 
 @app.post("/v1/developer/services/{slug}/edit")
@@ -338,11 +354,11 @@ async def dev_edit(slug: str, body: EditIn, x_demo_seller: str | None = Header(N
     svc = store.SERVICES.get(slug)
     if not svc or svc["seller_org_id"] != o["id"]:
         raise HTTPException(404, "Service not found")
-    if body.price_per_run_sen is not None:
-        floor = int(svc["inference_cost_sen"] * 1.35 + 0.999)
-        if svc["execution_mode"] == "HOSTED" and body.price_per_run_sen < floor:
-            raise HTTPException(422, f"Price below floor: must be at least {floor} sen (inference cost × 1.35).")
-        svc["price_per_run_sen"] = body.price_per_run_sen
+    if body.price_per_job_sen is not None:
+        floor = pricing.price_floor_sen(svc)
+        if body.price_per_job_sen < floor:
+            raise HTTPException(422, f"Price below floor: must be at least {floor} sen (estimated max AI cost × {config.PRICE_FLOOR_FACTOR}).")
+        svc["price_per_job_sen"] = body.price_per_job_sen
     cfg = dict(store.latest_version(slug)["config"])
     if svc["execution_mode"] == "HOSTED":
         if body.system_prompt is not None: cfg["system_prompt"] = body.system_prompt
@@ -391,6 +407,28 @@ async def dev_payout(x_demo_seller: str | None = Header(None)):
     o = _seller(x_demo_seller)
     amount = ledger.payout(o["id"])
     return {"paid_out_sen": amount, "banner": "SIMULATION — no real bank transfer", "earnings": ledger.earnings(o["id"])}
+
+
+class BaselineIn(BaseModel):
+    passed_cases: int = Field(..., ge=0)
+    total_cases: int = Field(..., ge=1)
+    composite_score: float = Field(..., ge=0, le=100)
+    measured_on: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
+    tool: str = Field(..., min_length=1, max_length=120)
+    notes: str | None = Field(None, max_length=500)
+
+
+@app.post("/v1/admin/baseline/{category_slug}")
+async def record_baseline(category_slug: str, body: BaselineIn):
+    """Record the hand-run free-chatbot baseline for a category (FR-B.3). Development only:
+    for a deployed demo, put the measured numbers in store.MEASURED_BASELINES instead."""
+    if config.APP_ENV != "development":
+        raise HTTPException(403, "Disabled outside development")
+    if category_slug not in store.CATEGORIES:
+        raise HTTPException(404, "Unknown category")
+    if body.passed_cases > body.total_cases:
+        raise HTTPException(422, "passed_cases cannot exceed total_cases")
+    return store.record_baseline(category_slug, body.model_dump())
 
 
 @app.post("/v1/admin/reset-demo")

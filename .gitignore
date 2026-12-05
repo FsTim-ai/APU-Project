@@ -9,3 +9,7 @@ next-env.d.ts
 *.tsbuildinfo
 .playwright-mcp/
 shot-*.png
+
+# Local working plans (not committed)
+docs/superpowers/plans/local/
+.superpowers/
