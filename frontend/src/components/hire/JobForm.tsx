@@ -79,6 +79,7 @@ export default function JobForm({ categories, initialCategory }: Props) {
           </div>
         </fieldset>
         <ItemsInput category={category} value={text} onChange={setText} samples={samples} />
+        <p className="text-xs text-muted">The settings below are saved with your task. The simulated freelancers in this prototype don&apos;t apply them yet.</p>
         {isReceipts ? (
           <fieldset className="grid gap-3 sm:grid-cols-3">
             <legend className="sr-only">Receipt details</legend>

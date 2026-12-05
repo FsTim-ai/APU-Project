@@ -352,7 +352,9 @@ async def dev_edit(slug: str, body: EditIn, x_demo_seller: str | None = Header(N
             raise HTTPException(422, str(e))
         cfg["webhook_url"] = body.webhook_url
     if cfg == store.latest_version(slug)["config"]:
-        return {"changed": False, "message": "No execution-affecting change."}
+        msg = ("Rate updated: new quotes use it; tasks already quoted keep their quoted rate (their quotes must be renewed)."
+               if body.rate_sen_per_1k is not None else "No execution-affecting change.")
+        return {"changed": False, "message": msg}
     number = len(svc["versions"]) + 1
     v = store._make_version(svc, number, cfg, verified=False)
     store.VERSIONS[v["id"]] = v

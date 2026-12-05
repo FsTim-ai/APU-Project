@@ -85,7 +85,8 @@ def create_quote(org_id: str, body: TaskQuoteIn) -> dict:
     store.QUOTES[quote_id] = {
         "id": quote_id, "org_id": org_id, "category_slug": body.category_slug, "items": items,
         "details": body.details, "input_hash": hashlib.sha256("\x1e".join(items).encode()).hexdigest(),
-        "per_service": {m["slug"]: {"version_id": store.active_version(m["slug"])["id"], "quote": m["quote"]}
+        "per_service": {m["slug"]: {"version_id": store.active_version(m["slug"])["id"], "quote": m["quote"],
+                                    "rate_sen_per_1k": store.SERVICES[m["slug"]]["rate_sen_per_1k"]}
                         for m in ranked["matches"]},
         "task_profile": task_profile, "expires_ts": expires, "expires_at": _iso(expires),
     }
@@ -108,11 +109,15 @@ def _quote_for(org_id: str, quote_id: str, service_slug: str) -> tuple[dict, dic
     active = store.active_version(service_slug)
     if not active or active["id"] != entry["version_id"]:
         raise TaskError(409, "This freelancer changed their setup after your quote. Get a new quote.")
+    if store.SERVICES[service_slug]["rate_sen_per_1k"] != entry["rate_sen_per_1k"]:
+        raise TaskError(409, "This freelancer changed their price after your quote. Get a new quote.")
     return stored, entry
 
 
 def create_task(org_id: str, quote_id: str, service_slug: str, force_overrun: bool = False) -> dict:
     """Hold the quoted max for this freelancer and create the task (status HELD)."""
+    if force_overrun and config.APP_ENV != "development":
+        raise TaskError(403, "The force-overrun demo switch is only available in development.")
     stored, entry = _quote_for(org_id, quote_id, service_slug)
     q = entry["quote"]
     task_id = str(uuid.uuid4())
@@ -126,7 +131,7 @@ def create_task(org_id: str, quote_id: str, service_slug: str, force_overrun: bo
         "id": task_id, "quote_id": quote_id, "org_id": org_id, "service_slug": service_slug,
         "category_slug": stored["category_slug"], "version_id": entry["version_id"], "items": stored["items"],
         "per_item_likely_tokens": q["per_item_likely_tokens"], "original_max_sen": q["max_sen"],
-        "status": "HELD", "approved_sen": q["max_sen"], "approved_tokens": q["max_tokens"], "used_tokens": 0,
+        "rate_sen_per_1k": entry["rate_sen_per_1k"], "status": "HELD", "approved_sen": q["max_sen"], "approved_tokens": q["max_tokens"], "used_tokens": 0,
         "charged_sen": 0, "refunded_sen": 0, "absorbed_sen": 0, "results": [], "next_index": 0,
         "force_overrun": force_overrun, "pause": None, "created_at": _iso(clock()),
     }
@@ -154,7 +159,8 @@ def _svc_version(task: dict) -> tuple[dict, dict]:
 
 
 def _charge_for(task: dict, svc: dict) -> int:
-    return min(charge_sen(task["used_tokens"], svc["rate_sen_per_1k"]), task["approved_sen"])
+    """Actual tokens at the rate the SME was quoted (a later rate edit never reaches an existing task)."""
+    return min(charge_sen(task["used_tokens"], task["rate_sen_per_1k"]), task["approved_sen"])
 
 
 def _ai_cost(svc: dict, usage: dict, tokens: int) -> int:
@@ -184,20 +190,31 @@ def start_run(org_id: str, task_id: str) -> AsyncIterator[dict]:
 
 async def _run(task: dict, lock: asyncio.Lock) -> AsyncIterator[dict]:
     async with lock:
-        svc, version = _svc_version(task)
-        while task["next_index"] < len(task["items"]):
-            i = task["next_index"]
-            if task["approved_tokens"] - task["used_tokens"] < task["per_item_likely_tokens"][i]:
-                yield _pause(task, svc)
-                return
-            yield {"type": "item_started", "index": i}
-            overran, event = await _run_item(task, svc, version, i)
-            task["next_index"] = i + 1
-            yield event
-            if overran and task["next_index"] < len(task["items"]):
-                yield _pause(task, svc)
-                return
-        yield _complete(task, svc)
+        try:
+            async for event in _run_items(task):
+                yield event
+        finally:
+            # Client went away (tab closed, back link, network): next_index / used_tokens only move after an item
+            # finishes, so handing the task back as HELD lets the SME resume or stop it with nothing lost.
+            if task["status"] == "RUNNING":
+                task["status"] = "HELD"
+
+
+async def _run_items(task: dict) -> AsyncIterator[dict]:
+    svc, version = _svc_version(task)
+    while task["next_index"] < len(task["items"]):
+        i = task["next_index"]
+        if task["approved_tokens"] - task["used_tokens"] < task["per_item_likely_tokens"][i]:
+            yield _pause(task, svc)
+            return
+        yield {"type": "item_started", "index": i}
+        overran, event = await _run_item(task, svc, version, i)
+        task["next_index"] = i + 1
+        yield event
+        if overran and task["next_index"] < len(task["items"]):
+            yield _pause(task, svc)
+            return
+    yield _complete(task, svc)
 
 
 async def _run_item(task: dict, svc: dict, version: dict, i: int) -> tuple[bool, dict]:
@@ -230,7 +247,7 @@ def _pause(task: dict, svc: dict) -> dict:
     """Re-estimate what is left; more_max is clamped to 10%..100% of the original max (token spec §5.6)."""
     remaining = task["items"][task["next_index"]:]
     version = store.VERSIONS[task["version_id"]]
-    est = estimate(version["benchmark"]["token_profile"], [count_tokens(t) for t in remaining], svc["rate_sen_per_1k"])
+    est = estimate(version["benchmark"]["token_profile"], [count_tokens(t) for t in remaining], task["rate_sen_per_1k"])
     floor_sen = max(1, -(-task["original_max_sen"] // 10))
     more_max = min(max(est["max_sen"], floor_sen), task["original_max_sen"])
     more_min = min(est["min_sen"], more_max)
@@ -266,7 +283,7 @@ def approve_more(org_id: str, task_id: str) -> dict:
         have = store.WALLETS.get(org_id, {}).get("available_balance_sen", 0)
         raise TaskError(402, f"Top up {display_rm(extra - have)} to approve up to {display_rm(extra)} more.", need_sen=extra - have)
     task["approved_sen"] += extra
-    task["approved_tokens"] += extra * 1000 // svc["rate_sen_per_1k"]
+    task["approved_tokens"] += extra * 1000 // task["rate_sen_per_1k"]
     task.update(status="HELD", pause=None)
     return {"approved_sen": task["approved_sen"], "status": "HELD"}
 

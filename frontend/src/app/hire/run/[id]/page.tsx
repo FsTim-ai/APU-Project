@@ -52,14 +52,26 @@ export default function RunPage({ params }: { params: Promise<{ id: string }> })
     finally { setRunning(null); }
   }, [id, onEvent, refresh]);
 
+  // A previous connection (reload, back link, dropped network) may still be winding down on the server; it hands the
+  // task back as HELD when it notices, so wait for that and carry on from the next unfinished item.
+  const resumeWhenFree = useCallback(async () => {
+    for (let i = 0; i < 20; i++) {
+      await new Promise((r) => setTimeout(r, 750));
+      const t = await refresh().catch(() => null);
+      if (!t || t.status !== "RUNNING") { if (t?.status === "HELD") run(); return; }
+    }
+    setErr("This task is still busy on the server. Reload in a moment to continue.");
+  }, [refresh, run]);
+
   useEffect(() => {
     if (started.current) return;
     started.current = true;
     refresh().then((t) => {
       api<{ category: Category }>(`/v1/categories/${t.category_slug}/services`).then((d) => setDisclaimer(d.category.disclaimer)).catch(() => setDisclaimer(null));
       if (t.status === "HELD") run();
+      else if (t.status === "RUNNING") resumeWhenFree();
     }).catch((e) => setErr(e instanceof ApiError ? e.message : "Could not load this task"));
-  }, [refresh, run]);
+  }, [refresh, run, resumeWhenFree]);
   useEffect(() => () => abort.current?.abort(), []);
 
   async function approve() {
@@ -93,7 +105,7 @@ export default function RunPage({ params }: { params: Promise<{ id: string }> })
       <StepRail current={5} />
       <Link href="/hire/matches" className="mb-2 inline-flex min-h-11 items-center text-sm text-primary">‹ Back to matches</Link>
       <header className="mb-4">
-        <p className="text-xs font-bold uppercase tracking-wider text-accent">Step 3 · Results</p>
+        <p className="text-xs font-bold uppercase tracking-wider text-accent">Step 5 · Results</p>
         <h1 className="mt-1 text-2xl font-bold sm:text-3xl">{heading}</h1>
         <p className="mt-1 text-sm text-muted">{task.service_slug} · up to {task.display.approved} held</p>
       </header>

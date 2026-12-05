@@ -190,3 +190,49 @@ def test_export_csv_has_one_row_per_item(slug):
 def test_export_rejects_unknown_format():
     tid = make_task(n=1)
     assert client.get(f"/v1/tasks/{tid}/export?format=xml").status_code == 422
+
+
+# ----------------------------------------------------------------------------- final-review fixes
+def test_disconnect_mid_run_leaves_a_resumable_task():
+    """Closing the stream (tab closed, back link) must not strand the task in RUNNING with its money held."""
+    import asyncio
+    from app.services import tasks
+
+    tid = make_task(n=3)
+
+    async def take_one_then_close():
+        gen = tasks.start_run(store.SME_ORG_ID, tid)
+        await gen.__anext__()
+        await gen.aclose()
+
+    asyncio.run(take_one_then_close())
+    assert task(tid)["status"] == "HELD"
+    r = client.post(f"/v1/tasks/{tid}/stop")
+    assert r.status_code == 200 and r.json()["status"] == "STOPPED_PARTIAL"
+    assert store.WALLETS[store.SME_ORG_ID]["held_balance_sen"] == 0 and all_balanced()
+
+
+def test_task_is_charged_at_the_quoted_rate_and_a_rate_change_needs_a_new_quote():
+    slug = "myinvois-vision-rag"
+    ledger.simulate_payment(store.SME_ORG_ID, "fund-rate", "WALLET_TOPUP", "SIM_FPX", 50_000)
+    cat = store.SERVICES[slug]["category"]
+    q = client.post("/v1/tasks/quote", json={"category_slug": cat, "items": items(cat, 3)}).json()
+    tid = client.post("/v1/tasks", json={"quote_id": q["quote_id"], "service_slug": slug}).json()["task_id"]
+    quoted_rate = store.SERVICES[slug]["rate_sen_per_1k"]
+    store.SERVICES[slug]["rate_sen_per_1k"] = quoted_rate * 3  # developer edits the rate after the quote
+    events = run(tid)
+    t = task(tid)
+    assert events[-1]["type"] == "completed"
+    assert t["charged_sen"] == -(-t["used_tokens"] * quoted_rate // 1000)  # the quoted rate, not the new one
+    r = client.post("/v1/tasks", json={"quote_id": q["quote_id"], "service_slug": slug})
+    assert r.status_code == 409
+
+
+def test_force_overrun_is_refused_outside_development(monkeypatch):
+    from app import config
+    monkeypatch.setattr(config, "APP_ENV", "production")
+    ledger.simulate_payment(store.SME_ORG_ID, "fund-prod", "WALLET_TOPUP", "SIM_FPX", 50_000)
+    cat = store.SERVICES["myinvois-vision-rag"]["category"]
+    q = client.post("/v1/tasks/quote", json={"category_slug": cat, "items": items(cat, 2)}).json()
+    r = client.post("/v1/tasks", json={"quote_id": q["quote_id"], "service_slug": "myinvois-vision-rag", "force_overrun": True})
+    assert r.status_code == 403 and store.WALLETS[store.SME_ORG_ID]["held_balance_sen"] == 0
