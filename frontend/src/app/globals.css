@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --color-background: #f8fafc;
+  --color-card: #ffffff;
+  --color-border: #e2e8f0;
+  --color-foreground: #1e293b;
+  --color-muted: #475569;
+  --color-primary: #2563eb;
+  --color-primary-soft: #dbeafe;
+  --color-accent: #c2410c;
+  --color-accent-hover: #9a3412;
+  --color-tier-a: #15803d;
+  --color-tier-a-bg: #dcfce7;
+  --color-warning: #b45309;
+  --color-warning-bg: #fef3c7;
+  --color-danger: #dc2626;
+  --color-danger-bg: #fee2e2;
+  --breakpoint-xs: 30rem;
+}
+
+html { -webkit-text-size-adjust: 100%; }
+body { background: var(--color-background); color: var(--color-foreground); font-family: var(--font-sans); min-height: 100dvh; }
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; border-radius: 6px; }
+.safe-bottom { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+.no-scrollbar { scrollbar-width: none; } .no-scrollbar::-webkit-scrollbar { display: none; }
+
+@layer components {
+  .card { @apply rounded-2xl border border-border bg-card shadow-sm; }
+  .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer; }
+  .btn-primary { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer bg-primary text-white hover:bg-blue-700; }
+  .btn-cta { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer bg-accent text-white hover:bg-accent-hover; }
+  .btn-ghost { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer border border-border bg-white text-foreground hover:bg-slate-50; }
+  .pill { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold leading-none; }
+  .input { @apply min-h-11 w-full rounded-xl border border-border bg-white px-3 py-2 text-base text-foreground placeholder:text-slate-500 sm:text-sm; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+@keyframes sheet-up { from { transform: translateY(24px); opacity: 0 } to { transform: none; opacity: 1 } }
+@keyframes slide-in { from { transform: translateX(24px); opacity: 0 } to { transform: none; opacity: 1 } }
+.anim-sheet { animation: sheet-up .2s ease-out; }
+.anim-slide { animation: slide-in .2s ease-out; }
+
+/* Clear disabled state for primary actions (instead of a washed-out colour) */
+.btn-cta:disabled, .btn-primary:disabled { background: #cbd5e1; color: #64748b; opacity: 1; }
