@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 
 from . import config, store
 from .seed_cases import REPLIES, public_samples
+from .sample_batches import sample_batch
 from .schemas import TaskCreateIn, TaskQuoteIn
 from .services import executor, ledger, matcher, pricing, tasks
 from .services.benchmark import run_benchmark
@@ -460,6 +461,15 @@ async def ssm(value: str):
 @app.exception_handler(tasks.TaskError)
 async def _task_error(_: Request, e: tasks.TaskError) -> JSONResponse:
     return JSONResponse(status_code=e.status, content={"detail": e.detail, **e.extra})
+
+
+@app.get("/v1/tasks/sample-batch")
+async def task_sample_batch(kind: str = "rmb"):
+    """Demo batches for the job form: rmb (7 RMB + 3 MYR receipts), myr (9 MYR + 1 RMB) or chats (6 mixed)."""
+    batch = sample_batch(kind)
+    if batch is None:
+        raise HTTPException(422, "kind must be rmb, myr or chats")
+    return batch
 
 
 @app.post("/v1/tasks/quote")

@@ -129,3 +129,36 @@ def test_create_task_409_when_freelancer_changed_after_quote():
     store.QUOTES[qid]["per_service"]["myinvois-vision-rag"]["version_id"] = "myinvois-vision-rag@v0"
     r = client.post("/v1/tasks", json={"quote_id": qid, "service_slug": "myinvois-vision-rag"})
     assert r.status_code == 409 and balance() == 5000
+
+
+# ------------------------------------------------------------------ sample batches for the job form
+from app.seed_cases import REPLIES, hidden_cases  # noqa: E402
+from app.services.task_profile import profile_items  # noqa: E402
+
+
+def test_sample_batch_rmb_heavy_and_myr_heavy():
+    rmb = client.get("/v1/tasks/sample-batch", params={"kind": "rmb"}).json()
+    assert rmb["category_slug"] == RECEIPTS and len(rmb["items"]) == 10
+    assert profile_items(RECEIPTS, rmb["items"])["segment_share"] == {"CNY": 0.7, "MYR": 0.3}
+    myr = client.get("/v1/tasks/sample-batch", params={"kind": "myr"}).json()
+    assert profile_items(RECEIPTS, myr["items"])["segment_share"] == {"MYR": 0.9, "CNY": 0.1}
+    assert len(set(rmb["items"])) == 10  # varied suppliers / amounts
+
+
+def test_sample_batch_chats_and_no_hidden_leak():
+    chats = client.get("/v1/tasks/sample-batch", params={"kind": "chats"}).json()
+    assert chats["category_slug"] == REPLIES and len(chats["items"]) == 6
+    hidden = {c["text"] for cat in (RECEIPTS, REPLIES) for c in hidden_cases(cat)}
+    assert not hidden & set(chats["items"])
+
+
+def test_sample_batch_unknown_kind():
+    assert client.get("/v1/tasks/sample-batch", params={"kind": "nope"}).status_code == 422
+
+
+def test_sample_batch_flips_the_top_pick():
+    def top(kind: str) -> str:
+        b = client.get("/v1/tasks/sample-batch", params={"kind": kind}).json()
+        q = client.post("/v1/tasks/quote", json={"category_slug": b["category_slug"], "items": b["items"]}).json()
+        return next(m["slug"] for m in q["matches"] if m["is_top"])
+    assert top("rmb") == "docuscan-cross-border" and top("myr") == "myinvois-vision-rag"
