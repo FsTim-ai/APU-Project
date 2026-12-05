@@ -149,7 +149,7 @@ async def seller(org_id: str):
 # ----------------------------------------------------------------------------- sandbox (steps 4-6)
 class CompareIn(BaseModel):
     category_slug: str
-    version_ids: list[str] = Field(..., min_length=2, max_length=3)
+    version_ids: list[str] = Field(..., min_length=1, max_length=3)
     sample_id: str | None = None
     custom_text: str | None = Field(None, max_length=config.MAX_CUSTOM_TEXT)
     pii_mask: bool = True

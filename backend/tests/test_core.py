@@ -249,3 +249,13 @@ def test_insufficient_wallet_prompts_top_up():
     store.WALLETS[store.SME_ORG_ID]["available_balance_sen"] = 3
     r = client.post("/v1/runs/execute", json={"service_slug": "pasarchat-pro", "input_text": "hi"})
     assert r.status_code == 402 and "top up" in r.json()["detail"].lower()
+
+
+def test_sandbox_stream_runs_a_single_version_demo():
+    """Matches page 'Demo on your item 1' runs one freelancer on the SME's own item."""
+    with client.stream("POST", "/v1/sandbox/compare/stream", json={"category_slug": "myinvois-receipt-extraction",
+                       "version_ids": ["docuscan-cross-border@v1"], "custom_text": "KEDAI ABC\nTotal RM 12.50"}) as r:
+        assert r.status_code == 200
+        events = [json.loads(l[6:]) for l in r.iter_lines() if l.startswith("data: ")]
+    assert [e["status"] for e in events if e["type"] == "result"] == ["COMPLETED"]
+    assert events[-1]["type"] == "done"

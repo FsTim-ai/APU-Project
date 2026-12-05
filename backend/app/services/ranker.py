@@ -51,7 +51,7 @@ def _candidate(task: dict, svc: dict, version: dict) -> dict:
     acc, unknown = _accuracy(task["segment_share"], bench["language_breakdown"])
     enforcement = version["privacy"]["enforcement"]
     return {
-        "slug": svc["slug"], "name": svc["name"], "seller_id": svc["seller_org_id"], "tier": version["tier"],
+        "slug": svc["slug"], "name": svc["name"], "seller_id": svc["seller_org_id"], "version_id": version["id"], "tier": version["tier"],
         "privacy_tier": enforcement, "expected_accuracy": acc, "unknown_share": unknown,
         "quote": estimate(bench["token_profile"], task["item_input_tokens"], svc["rate_sen_per_1k"]),
         "segment_scores": {s: bench["language_breakdown"][s] for s in task["segment_share"] if s in bench["language_breakdown"]},

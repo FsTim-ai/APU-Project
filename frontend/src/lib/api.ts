@@ -74,7 +74,7 @@ export type Estimate = {
   per_item_likely_tokens: number[]; basis: string; display: PriceRange;
 };
 export type Match = {
-  slug: string; name: string; seller_id: string; tier: string; privacy_tier: "PLATFORM_ENFORCED" | "SELF_DECLARED";
+  slug: string; name: string; seller_id: string; version_id: string; tier: string; privacy_tier: "PLATFORM_ENFORCED" | "SELF_DECLARED";
   expected_accuracy: number | null; unknown_share: number; quote: Estimate; score: number; is_top: boolean;
   reason: { en: string; bm: string; zh: string }; evidence: string[]; segment_scores: Record<string, number>;
 };

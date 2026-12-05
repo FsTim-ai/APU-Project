@@ -26,6 +26,7 @@ def test_quote_happy_path():
     assert q["baseline"]["is_reference_baseline"] is True
     for m in q["matches"]:
         assert m["quote"]["min_sen"] <= m["quote"]["likely_sen"] <= m["quote"]["max_sen"]
+        assert m["version_id"] == store.active_version(m["slug"])["id"]
     stored = store.QUOTES[q["quote_id"]]
     assert stored["org_id"] == store.SME_ORG_ID and len(stored["items"]) == 10
     assert set(stored["per_service"]) == {m["slug"] for m in q["matches"]}

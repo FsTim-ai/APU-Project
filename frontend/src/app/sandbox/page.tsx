@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import StepRail from "@/components/StepRail";
 import ResultCard, { type RunState } from "@/components/ResultCard";
 import CheckoutModal from "@/components/CheckoutModal";
-import { api, streamCompare, ApiError, type Category, type Sample, type Service } from "@/lib/api";
+import { api, streamCompare, loadStoredQuote, ApiError, type Category, type Sample, type Service } from "@/lib/api";
 import { useLang } from "@/lib/i18n";
 
 type Data = { category: Category; services: Service[]; samples: Sample[] };
@@ -17,6 +17,7 @@ function Sandbox() {
   const q = useSearchParams();
   const cat = q.get("cat") ?? "";
   const vids = useMemo(() => (q.get("v") ?? "").split(",").filter(Boolean), [q]);
+  const fromQuote = q.get("item") === "quote";
   const { t } = useLang();
   const [data, setData] = useState<Data | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -33,6 +34,8 @@ function Sandbox() {
 
   useEffect(() => { if (!cat) return; api<Data>(`/v1/categories/${cat}/services`).then((d) => { setData(d); setSampleId(d.samples[0]?.id ?? null); }).catch((e) => setErr(e.message)); }, [cat]);
   useEffect(() => () => abort.current?.abort(), []);
+  // Demo from the matches page: run this freelancer on the SME's own first item.
+  useEffect(() => { if (fromQuote) setCustom(loadStoredQuote()?.request.items?.[0] ?? ""); }, [fromQuote]);
 
   const picked = useMemo(() => vids.map((id) => data?.services.find((s) => s.verified_version?.id === id)).filter(Boolean) as Service[], [vids, data]);
   const sample = data?.samples.find((s) => s.id === sampleId);
@@ -52,7 +55,7 @@ function Sandbox() {
     } catch (e) { if ((e as Error).name !== "AbortError") setErr(e instanceof ApiError ? e.message : "Stream failed"); } finally { setRunning(false); }
   }
 
-  if (!cat || vids.length < 2) return <div className="card p-6 text-center"><p>Pick 2–3 services to compare first.</p><Link className="btn-primary mt-3" href="/">{t("back")}</Link></div>;
+  if (!cat || vids.length < (fromQuote ? 1 : 2)) return <div className="card p-6 text-center"><p>Pick 2–3 services to compare first.</p><Link className="btn-primary mt-3" href="/">{t("back")}</Link></div>;
   if (err && !data) return <p role="alert" className="rounded-xl bg-danger-bg p-3 text-danger">{err}</p>;
   if (!data) return <div className="card h-64 animate-pulse bg-slate-100" />;
   const cols = picked.length === 3 ? "md:grid-cols-2 xl:grid-cols-3" : "md:grid-cols-2";
@@ -61,7 +64,7 @@ function Sandbox() {
   return (
     <>
       <StepRail current={step} />
-      <Link href={`/tasks/${cat}`} className="mb-2 inline-flex min-h-11 items-center text-sm text-primary">‹ {t("back")}</Link>
+      <Link href={fromQuote ? "/hire/matches" : `/tasks/${cat}`} className="mb-2 inline-flex min-h-11 items-center text-sm text-primary">‹ {t("back")}</Link>
       <section className="card p-3 sm:p-4">
         <h1 className="mb-2 text-base font-bold sm:text-lg">{t("sampleInput")}</h1>
         <div role="tablist" aria-label="Samples" className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-2">
