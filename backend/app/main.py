@@ -466,3 +466,14 @@ async def _task_error(_: Request, e: tasks.TaskError) -> JSONResponse:
 async def task_quote(body: TaskQuoteIn):
     """The job form: profile the items, rank freelancers for this batch and price the task per freelancer."""
     return tasks.create_quote(store.SME_ORG_ID, body)
+
+
+@app.post("/v1/tasks", status_code=201)
+async def task_create(body: TaskCreateIn):
+    """Hire: holds the quoted max for the chosen freelancer. The SME cannot send their own max."""
+    return tasks.create_task(store.SME_ORG_ID, body.quote_id, body.service_slug, body.force_overrun)
+
+
+@app.get("/v1/tasks/{task_id}")
+async def task_get(task_id: str):
+    return tasks.task_out(tasks.get_task(store.SME_ORG_ID, task_id))
