@@ -102,6 +102,68 @@ def release(org_id: str, run_id: str, hold: dict) -> None:
         _entry(tx, org_id, "SME_WALLET", "CREDIT", hold["hold_sen"], "Release hold (job failed) — RM 0.00 charged", run_id=run_id)
 
 
+# ---------------------------------------------------------------- per-task lifecycle (hold max, charge actual)
+def _move_to_escrow(org_id: str, task_id: str, amount_sen: int, note: str) -> None:
+    w = store.WALLETS.get(org_id)
+    if not w or w["available_balance_sen"] < amount_sen:
+        raise InsufficientFunds(f"Wallet balance is below RM {amount_sen / 100:.2f}. Top up your wallet to continue.")
+    w["available_balance_sen"] -= amount_sen
+    w["held_balance_sen"] += amount_sen
+    store.TASK_HOLDS[task_id] = store.TASK_HOLDS.get(task_id, 0) + amount_sen
+    tx = str(uuid.uuid4())
+    _entry(tx, org_id, "SME_WALLET", "DEBIT", amount_sen, note, run_id=task_id)
+    _entry(tx, org_id, "SME_HOLD_ESCROW", "CREDIT", amount_sen, note, run_id=task_id)
+
+
+def task_hold_sen(task_id: str) -> int:
+    return store.TASK_HOLDS.get(task_id, 0)
+
+
+def hold_task(org_id: str, task_id: str, amount_sen: int) -> None:
+    """Hold the quote's max for a task. Raises InsufficientFunds."""
+    with store.LOCK:
+        _move_to_escrow(org_id, task_id, amount_sen, "Hold for task (quoted max)")
+
+
+def topup_task_hold(org_id: str, task_id: str, extra_sen: int) -> None:
+    """Add to a paused task's hold when the SME approves more. Raises InsufficientFunds."""
+    with store.LOCK:
+        _move_to_escrow(org_id, task_id, extra_sen, "Extra hold approved by SME")
+
+
+def settle_task(org_id: str, service: dict, task_id: str, charged_sen: int, ai_cost_sen: int,
+                absorbed_cost_sen: int) -> dict:
+    """Capture what the task used, refund the rest of the hold, and book any AI cost kedAI absorbed
+    (usage beyond the charge cap) as PLATFORM_INFERENCE_COST. Raises ValueError if charged > hold."""
+    with store.LOCK:
+        held = task_hold_sen(task_id)
+        if charged_sen < 0 or charged_sen > held:
+            raise ValueError(f"Charge {charged_sen} sen is outside the task hold of {held} sen")
+        seller = service["seller_org_id"]
+        refund = held - charged_sen
+        w = store.WALLETS[org_id]
+        w["held_balance_sen"] -= held
+        w["available_balance_sen"] += refund
+        store.TASK_HOLDS[task_id] = 0
+        tx = str(uuid.uuid4())
+        if charged_sen > 0:
+            parts = split(service, charged_sen, ai_cost_sen)
+            _entry(tx, org_id, "SME_HOLD_ESCROW", "DEBIT", charged_sen, "Capture task usage", run_id=task_id, seller_id=seller)
+            if parts["developer_net"] > 0:
+                _entry(tx, seller, "DEV_PAYABLE", "CREDIT", parts["developer_net"], "Developer net payout", run_id=task_id, seller_id=seller)
+            if parts["platform_fee"] > 0:
+                _entry(tx, None, "PLATFORM_COMMISSION", "CREDIT", parts["platform_fee"], "Platform commission", run_id=task_id, seller_id=seller)
+            if parts["inference"] > 0:
+                _entry(tx, None, "PLATFORM_INFERENCE_RECOVERY", "CREDIT", parts["inference"], "Metered AI cost (hosted)", run_id=task_id, seller_id=seller)
+        if refund > 0:
+            _entry(tx, org_id, "SME_HOLD_ESCROW", "DEBIT", refund, "Refund unused hold", run_id=task_id)
+            _entry(tx, org_id, "SME_WALLET", "CREDIT", refund, "Refund unused hold", run_id=task_id)
+        if absorbed_cost_sen > 0:
+            _entry(tx, None, "PLATFORM_INFERENCE_COST", "DEBIT", absorbed_cost_sen, "AI cost absorbed above the charge cap", run_id=task_id, seller_id=seller)
+            _entry(tx, None, CASH, "CREDIT", absorbed_cost_sen, "AI cost absorbed above the charge cap", run_id=task_id, seller_id=seller)
+        return {"charged_sen": charged_sen, "refunded_sen": refund}
+
+
 # ---------------------------------------------------------------- developer earnings
 def earnings(seller_id: str) -> dict:
     gross = net = fee = inf = paid_out = 0
