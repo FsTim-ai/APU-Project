@@ -1,0 +1,596 @@
+# Technical & UI/UX System Design: KedaiAI
+
+> **Project:** KedaiAI — AI Services for Malaysian SMEs, Tested Before You Trust Them  
+> **Frontend:** Next.js 15 (App Router) + TypeScript + Tailwind CSS v4 + shadcn/ui on **Vercel (`sin1` Singapore)**  
+> **Backend:** FastAPI (Python 3.12, Async + Pydantic v2 + SQLAlchemy 2.0 `asyncpg`) on **Render (`singapore`)**  
+> **Data & Auth:** Supabase (`ap-southeast-1` Singapore) — PostgreSQL 16 + `pgvector` + Supabase Auth + Signed Storage  
+> **Design System:** `ui-ux-pro-max` B2B Trusted Fintech Light-Mode-First (`Plus Jakarta Sans`, Trust Blue `#2563EB`, Action Orange `#EA580C`)
+
+---
+
+## 1. High-Level System Architecture
+
+Deploying all three tiers in **Singapore (`Vercel sin1` ↔ `Render singapore` ↔ `Supabase ap-southeast-1`)** yields `< 5ms` inter-service latency and `< 30ms` round-trip latency to Malaysia while keeping application storage regionally anchored.
+
+```mermaid
+flowchart TD
+    subgraph Client["SME Buyer & Developer Browser"]
+        UI["Next.js 15 App Router (Vercel sin1)<br/>Tailwind v4 + shadcn/ui + SSE Stream Reader"]
+    end
+
+    subgraph AuthStorage["Supabase (ap-southeast-1 Singapore)"]
+        SBAuth["Supabase Auth (JWT)"]
+        SBStore["Supabase Storage<br/>(5-min Signed Receipt URLs)"]
+        SBDB[("PostgreSQL 16 + pgvector<br/>Transaction Pooler :6543")]
+    end
+
+    subgraph Backend["FastAPI Python 3.12 Async Engine (Render singapore)"]
+        Warmup["/v1/health/warmup & Auth JWT Verifier"]
+        Matcher["Smart Matching Router<br/>(BM / EN / ZH / Manglish Intent)"]
+        ExecRouter["Unified Hybrid Execution Router<br/>(asyncio Parallel Orchestrator)"]
+        HostedExec["Platform-Hosted Executor<br/>(Prompt + Vision OCR + pgvector RAG)"]
+        PII["Malaysian PII Shield<br/>(MyKad IC & +60/+65 Phone Masker)"]
+        WebhookExec["External Webhook Executor<br/>(HMAC-SHA256 + DNS-Pinned SSRF Guard)"]
+        Validator["Pydantic v2 Schema Validator<br/>& Field Diff Engine"]
+        Bench["Automated Scorecard Engine<br/>(20 Hidden Cases + Cross-Provider Judge)"]
+        Ledger["Simulated Checkout &<br/>Double-Entry sen Ledger"]
+    end
+
+    subgraph ExternalAI["AI Providers & 3rd-Party Sellers"]
+        Gateway["Multi-Model LLM & Vision Gateway<br/>(Fast Exec Models + Cross-Provider Judge)"]
+        ExtDev["External Developer Webhook Service<br/>(Standalone FastAPI/Worker Endpoint)"]
+    end
+
+    UI -->|"1. Sign In / Session"| SBAuth
+    UI -->|"2. REST + SSE (Bearer JWT)"| Warmup
+    Warmup --> Matcher
+    Warmup --> ExecRouter
+    Warmup --> Bench
+    Warmup --> Ledger
+
+    ExecRouter --> HostedExec
+    ExecRouter --> PII --> WebhookExec
+    HostedExec -->|"Retrieve LHDN / FAQ Chunks"| SBDB
+    HostedExec -->|"Read Signed Receipt Image"| SBStore
+    HostedExec -->|"Structured LLM / Vision Call"| Gateway
+    WebhookExec -->|"Signed HTTPS POST (20s cap)"| ExtDev
+
+    HostedExec --> Validator
+    WebhookExec --> Validator
+    Validator -->|"Persist Run & Capture/Release Hold"| SBDB
+    Bench -->|"Run 20 Hidden Cases"| ExecRouter
+    Bench -->|"Cross-Provider Rubric & Citation Check"| Gateway
+    Ledger -->|"Atomic Double-Entry Tx"| SBDB
+```
+
+### 1.1 Architectural Guardrails
+1. **Single Data-Access Security Boundary:** Browser clients talk to Supabase **only** for Auth (`@supabase/ssr`). All database queries and 5-minute signed receipt file URLs execute inside **FastAPI** via async SQLAlchemy (`asyncpg`) using Supabase's Transaction Pooler (`port 6543`) with **`statement_cache_size=0`** (preventing PgBouncer prepared-statement collisions). Authorization (`org_id`, role checks) lives centrally in FastAPI dependencies.
+2. **Render Cold-Start Mitigation:** When any user lands on Next.js Step 1, a background client hook calls `GET /v1/health/warmup` so Render wakes the FastAPI worker immediately — guaranteeing zero cold-start stall by the time the user clicks **"Run Comparison"** in Step 4.
+3. **Production Parity Between Benchmarks & Live Runs:** `Bench` invokes `ExecRouter` directly, meaning verified scorecards measure the exact same code path, prompt delimiters, RAG retrieval, and Pydantic schema checks that SMEs experience in production.
+
+---
+
+## 2. Core Execution & State Machine Sequences
+
+### 2.1 Side-by-Side Sandbox Execution (Steps 4 → 6)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor SME as Malaysian SME (Browser)
+    participant NX as Next.js UI (Vercel)
+    participant FA as FastAPI Router (Render)
+    participant PG as Supabase Postgres/pgvector
+    participant GW as LLM & Vision Gateway
+    participant WH as External Dev Webhook
+
+    SME->>NX: Pick 2-3 Services + Sample Receipt / Manglish Chat
+    NX->>FA: POST /v1/sandbox/compare/stream (SSE)
+    FA-->>NX: SSE [status: started] for Service A (Hosted) & Service B (Webhook)
+
+    par Service A (Platform-Hosted + RAG)
+        FA->>PG: Vector similarity search (LHDN Codes / Store FAQ)
+        PG-->>FA: Top-k chunks + chunk_ids
+        FA-->>NX: SSE [service: A, stage: retrieving_sources]
+        FA->>GW: Vision/Text prompt (<untrusted_sme_input>) + Pydantic JSON Schema
+        GW-->>FA: Structured JSON + cited chunk_ids
+        FA->>FA: Validate Pydantic schema & verify chunk_ids exist
+        FA-->>NX: SSE [service: A, stage: completed, latency_ms: 2140, output, citations]
+    and Service B (External Webhook - Self-Declared Privacy)
+        FA->>FA: Mask MyKad IC & +60/+65 phones -> [PHONE_REDACTED_1]
+        FA-->>NX: SSE [service: B, stage: redacting_pii_and_calling_webhook]
+        FA->>FA: Resolve DNS once, block private CIDR (SSRF guard), sign HMAC-SHA256
+        FA->>WH: POST /execute (X-KedaiAI-Signature, 20s timeout)
+        WH-->>FA: { status: "ok", output: {...}, sources: [] }
+        FA->>FA: Validate Pydantic schema & restore masked tokens in memory
+        FA-->>NX: SSE [service: B, stage: completed, latency_ms: 1890, output]
+    end
+
+    FA->>FA: Compute Field-Level Diff Matrix across A & B
+    FA-->>NX: SSE [event: comparison_diff, discrepancies: ["total_sen", "lhdn_class_code"]]
+    NX-->>SME: Render Side-by-Side Cards, Highlighted Diffs & Clickable Citations
+```
+
+### 2.2 Payment Simulation & Zero-Charge-on-Failure State Machine (Step 7 & Paid Runs)
+
+```mermaid
+stateDiagram-v2
+    [*] --> SIM_CHECKOUT_CREATED: SME clicks "Rent This AI" (Idempotency-Key)
+    SIM_CHECKOUT_CREATED --> WALLET_FUNDED: Simulated DuitNow / FPX / GrabPay (Top-Up RM)
+    SIM_CHECKOUT_CREATED --> SUBSCRIPTION_ACTIVE: Simulated Monthly Org Plan (Quota = N runs)
+
+    state "Protected Paid Execution (Zero Charge on Failure)" as PaidRun {
+        [*] --> HOLD_AUTHORIZED: Deduct hold_sen OR reserve 1 quota unit
+        HOLD_AUTHORIZED --> EXECUTING: Dispatch via Hybrid Execution Router
+        EXECUTING --> CAPTURED: HTTP 200 + Valid Pydantic Output
+        EXECUTING --> RELEASED_VOID: Timeout (>20s) / HTTP 5xx / Schema Error
+    }
+
+    WALLET_FUNDED --> PaidRun
+    SUBSCRIPTION_ACTIVE --> PaidRun
+    CAPTURED --> LEDGER_SETTLED: Credit Developer Net sen + Platform Fee sen
+    RELEASED_VOID --> ZERO_CHARGED: Restore Wallet sen OR +1 Org Quota (RM 0.00 billed)
+```
+
+---
+
+## 3. Database Schema (PostgreSQL 16 + `pgvector`)
+
+All currency amounts are `BIGINT` denominated in integer **`sen`** (`RM 49.00 = 4900`).
+
+```sql
+-- Enable vector extension for RAG citations (LHDN MyInvois codes, store policies, HR clauses)
+CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+CREATE EXTENSION IF NOT EXISTS "vector";
+
+-- 1. Organizations (SMEs & Developer Sellers)
+CREATE TABLE organizations (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    name TEXT NOT NULL,
+    org_type TEXT NOT NULL CHECK (org_type IN ('SME_BUYER', 'DEV_SELLER', 'HYBRID')),
+    ssm_number TEXT,                         -- Validated 12-digit (202301012345) or legacy (123456-X)
+    verification_badge TEXT NOT NULL DEFAULT 'UNVERIFIED'
+        CHECK (verification_badge IN ('UNVERIFIED', 'SSM_VERIFIED', 'INDIE_KYC_VERIFIED')),
+    bio TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE organization_members (
+    user_id UUID NOT NULL,                   -- Maps to Supabase auth.users.id
+    org_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+    role TEXT NOT NULL DEFAULT 'OWNER' CHECK (role IN ('OWNER', 'MEMBER')),
+    PRIMARY KEY (user_id, org_id)
+);
+
+-- 2. Task Categories (P0: Multilingual Replies, MyInvois Extraction; P1: Compliance Q&A)
+CREATE TABLE task_categories (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    slug TEXT UNIQUE NOT NULL,               -- e.g. 'multilingual-customer-replies', 'myinvois-receipt-extraction'
+    title_en TEXT NOT NULL,
+    title_bm TEXT NOT NULL,
+    description_en TEXT NOT NULL,
+    supported_languages TEXT[] NOT NULL,     -- '{BM,EN,ZH,MANGLISH}'
+    input_modality TEXT NOT NULL CHECK (input_modality IN ('TEXT', 'DOCUMENT_VISION', 'MULTIMODAL')),
+    schema_key TEXT NOT NULL,                -- Maps to FastAPI Pydantic v2 schema registry
+    is_active BOOLEAN NOT NULL DEFAULT true
+);
+
+-- 3. AI Services & Immutable Version Pinning
+CREATE TABLE ai_services (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    seller_org_id UUID NOT NULL REFERENCES organizations(id),
+    category_id UUID NOT NULL REFERENCES task_categories(id),
+    slug TEXT UNIQUE NOT NULL,
+    name TEXT NOT NULL,
+    tagline TEXT NOT NULL,
+    execution_mode TEXT NOT NULL CHECK (execution_mode IN ('HOSTED', 'WEBHOOK')),
+    price_per_run_sen BIGINT NOT NULL CHECK (price_per_run_sen >= 5),
+    monthly_plan_price_sen BIGINT,           -- e.g. 4900 (RM 49.00 / org / month)
+    monthly_plan_quota INTEGER,              -- e.g. 300 runs / month
+    active_verified_version_id UUID,         -- Points strictly to latest VERIFIED service_versions.id
+    trailing_success_rate NUMERIC(5,2) NOT NULL DEFAULT 100.00,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE service_versions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    service_id UUID NOT NULL REFERENCES ai_services(id) ON DELETE CASCADE,
+    version_number INTEGER NOT NULL,
+    config_hash TEXT NOT NULL,               -- SHA-256 of prompt+model+rag_hash OR webhook_url+schema_key
+    -- Hosted config fields (NULL for WEBHOOK)
+    hosted_config JSONB,                     -- { "model_alias": "fast-vision-v1", "system_prompt": "...", "temperature": 0.1, "top_k": 4 }
+    -- Webhook config fields (NULL for HOSTED)
+    webhook_url TEXT,
+    webhook_secret_encrypted TEXT,
+    -- Honest 3-part PDPA 2024 Privacy Disclosure
+    privacy_enforcement TEXT NOT NULL CHECK (privacy_enforcement IN ('PLATFORM_ENFORCED', 'SELF_DECLARED')),
+    app_storage_region TEXT NOT NULL DEFAULT 'ap-southeast-1 (Singapore)',
+    inference_provider_region TEXT NOT NULL, -- e.g. 'Global/US (Zero-Retention API)' or 'SG Seller VPC (Self-Declared)'
+    zero_data_retention BOOLEAN NOT NULL DEFAULT false,
+    no_model_training BOOLEAN NOT NULL DEFAULT true,
+    -- Verification lifecycle
+    verification_status TEXT NOT NULL DEFAULT 'UNVERIFIED_RETEST_REQUIRED'
+        CHECK (verification_status IN ('UNVERIFIED_RETEST_REQUIRED', 'BENCHMARKING', 'VERIFIED', 'REJECTED_LOW_SCORE')),
+    quality_tier TEXT CHECK (quality_tier IN ('TIER_A', 'TIER_B', 'TIER_C')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (service_id, version_number)
+);
+
+-- 4. RAG Corpus & Vector Chunks (Official LHDN Code Tables + Merchant Policies)
+CREATE TABLE rag_documents (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    category_id UUID REFERENCES task_categories(id),   -- Shared official corpus if service_id IS NULL
+    service_id UUID REFERENCES ai_services(id),        -- Seller-specific policy doc if set
+    source_label TEXT NOT NULL,                        -- e.g. 'LHDN MyInvois Classification Codes v1.1'
+    source_type TEXT NOT NULL CHECK (source_type IN ('OFFICIAL_CORPUS', 'MERCHANT_KB')),
+    content_sha256 TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE rag_chunks (
+    id TEXT PRIMARY KEY,                               -- Deterministic citation ID, e.g. 'LHDN-CLASS-004'
+    document_id UUID NOT NULL REFERENCES rag_documents(id) ON DELETE CASCADE,
+    section_ref TEXT NOT NULL,                         -- e.g. 'Code 004 — General Merchandise / Hardware'
+    chunk_text TEXT NOT NULL,
+    embedding vector(1536) NOT NULL
+);
+CREATE INDEX idx_rag_chunks_embedding ON rag_chunks USING hnsw (embedding vector_cosine_ops);
+
+-- 5. Public Samples & Hidden Malaysian Benchmark Datasets
+CREATE TABLE test_cases (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    category_id UUID NOT NULL REFERENCES task_categories(id),
+    is_hidden BOOLEAN NOT NULL DEFAULT true,           -- false = Public Sandbox Sample (3); true = Hidden Scorecard Case (20)
+    language_tag TEXT NOT NULL,                        -- 'BM', 'EN', 'ZH', 'MANGLISH', 'CROSS_BORDER'
+    title TEXT NOT NULL,
+    input_text TEXT,
+    input_file_path TEXT,                              -- Supabase Storage path for receipt/invoice images
+    expected_ground_truth JSONB NOT NULL,              -- Canonical fields & required citation IDs for scoring
+    cached_replay_outputs JSONB                        -- Keyed by service_version_id for labelled venue offline fallback
+);
+
+CREATE TABLE benchmark_runs (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    service_version_id UUID NOT NULL REFERENCES service_versions(id),
+    total_cases INTEGER NOT NULL,
+    passed_schema_cases INTEGER NOT NULL,
+    schema_field_score NUMERIC(5,2) NOT NULL,
+    rubric_judge_score NUMERIC(5,2) NOT NULL,
+    citation_faithfulness_score NUMERIC(5,2) NOT NULL,
+    composite_score NUMERIC(5,2) NOT NULL,
+    language_breakdown JSONB NOT NULL,                 -- { "BM": 95.0, "MANGLISH": 90.0, "ZH": 88.0, "CROSS_BORDER": 91.0 }
+    latency_p50_ms INTEGER NOT NULL,
+    latency_p95_ms INTEGER NOT NULL,
+    judge_provider_used TEXT NOT NULL,                 -- Must differ from execution model provider
+    completed_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- 6. Execution Runs, Simulated Payments, Wallets & Double-Entry Ledger
+CREATE TABLE org_wallets (
+    org_id UUID PRIMARY KEY REFERENCES organizations(id),
+    available_balance_sen BIGINT NOT NULL DEFAULT 0 CHECK (available_balance_sen >= 0),
+    held_balance_sen BIGINT NOT NULL DEFAULT 0 CHECK (held_balance_sen >= 0),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE org_subscriptions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    buyer_org_id UUID NOT NULL REFERENCES organizations(id),
+    service_id UUID NOT NULL REFERENCES ai_services(id),
+    quota_total INTEGER NOT NULL,
+    quota_used INTEGER NOT NULL DEFAULT 0 CHECK (quota_used >= 0),
+    quota_held INTEGER NOT NULL DEFAULT 0 CHECK (quota_held >= 0),
+    status TEXT NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'EXPIRED')),
+    renews_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE payments (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    org_id UUID NOT NULL REFERENCES organizations(id),
+    idempotency_key TEXT UNIQUE NOT NULL,
+    payment_purpose TEXT NOT NULL CHECK (payment_purpose IN ('WALLET_TOPUP', 'MONTHLY_SUBSCRIPTION', 'DEV_VERIFICATION_FEE')),
+    payment_method TEXT NOT NULL CHECK (payment_method IN ('SIM_DUITNOW_QR', 'SIM_FPX', 'SIM_GRABPAY', 'SIM_CARD')),
+    amount_sen BIGINT NOT NULL CHECK (amount_sen > 0),
+    status TEXT NOT NULL DEFAULT 'SIMULATED_PAID',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE execution_runs (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    buyer_org_id UUID REFERENCES organizations(id),    -- NULL for free anonymous sandbox runs
+    service_version_id UUID NOT NULL REFERENCES service_versions(id),
+    is_sandbox_sample BOOLEAN NOT NULL DEFAULT true,
+    billing_mode TEXT NOT NULL CHECK (billing_mode IN ('FREE_SANDBOX', 'WALLET_HOLD', 'SUBSCRIPTION_QUOTA', 'BENCHMARK')),
+    hold_amount_sen BIGINT NOT NULL DEFAULT 0,
+    settlement_state TEXT NOT NULL DEFAULT 'NONE'
+        CHECK (settlement_state IN ('NONE', 'AUTHORIZED_HOLD', 'CAPTURED', 'RELEASED_VOID')),
+    status TEXT NOT NULL CHECK (status IN ('RUNNING', 'COMPLETED', 'FAILED_TIMEOUT', 'FAILED_UPSTREAM', 'FAILED_SCHEMA')),
+    pii_redacted_count INTEGER NOT NULL DEFAULT 0,
+    latency_ms INTEGER,
+    output_json JSONB,
+    cited_chunk_ids TEXT[],
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE ledger_entries (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    tx_group_id UUID NOT NULL,                         -- Groups balanced debit + credit legs
+    account_owner_org_id UUID REFERENCES organizations(id), -- NULL = KedaiAI Platform Revenue / Escrow Account
+    account_type TEXT NOT NULL
+        CHECK (account_type IN ('SME_WALLET', 'SME_HOLD_ESCROW', 'DEV_PAYABLE', 'PLATFORM_COMMISSION', 'PLATFORM_INFERENCE_RECOVERY', 'PLATFORM_VERIFICATION_FEE')),
+    direction TEXT NOT NULL CHECK (direction IN ('DEBIT', 'CREDIT')),
+    amount_sen BIGINT NOT NULL CHECK (amount_sen > 0),
+    reference_run_id UUID REFERENCES execution_runs(id),
+    reference_payment_id UUID REFERENCES payments(id),
+    note TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+```
+
+---
+
+## 4. API Contracts, Pydantic Schemas & Webhook Protocol
+
+### 4.1 FastAPI Endpoint Catalog (`/v1`)
+
+| Method & Path | Auth | Purpose |
+| :--- | :--- | :--- |
+| `GET /v1/health/warmup` | Public | Wakes Render container on Next.js landing mount; returns DB & gateway readiness. |
+| `POST /v1/match` | Public | **Smart Matching:** Parses BM/EN/ZH/Manglish business problem + `RM` budget → returns ranked categories & verified services. |
+| `GET /v1/categories/{slug}/services` | Public | Returns Trust Matrix data (Verified Scorecards, Evidence Drawer breakdowns, PDPA disclosures, `RM` pricing). |
+| `GET /v1/sellers/{org_id}` | Public | Returns SSM/KYC Seller Profile, version audit log, uptime, and verified reviews. |
+| `POST /v1/sandbox/compare/stream` | Public (Rate-limited) | **SSE Stream:** Runs 2–3 selected `service_version_id`s in parallel on sample or custom input, streaming stages, outputs, citations, and field diffs. |
+| `POST /v1/checkout/simulate` | `SME_ORG_MEMBER` | Processes `SIMULATION` payment with `Idempotency-Key` → funds Wallet or activates Per-Org Monthly Subscription. |
+| `POST /v1/runs/execute` | `SME_ORG_MEMBER` | Places atomic `HOLD` / quota reservation → executes rented service → captures on valid schema or releases (`RM 0.00`) on failure. |
+| `POST /v1/developer/services` | `DEV_SELLER` | Creates/updates Hosted config or External Webhook service; recalculates `config_hash` and resets status to `UNVERIFIED_RETEST_REQUIRED` if changed. |
+| `POST /v1/developer/versions/{id}/verify` | `DEV_SELLER` | Simulates `RM 50.00` Verification Fee (if applicable) and runs the 20-case hidden Malaysian benchmark suite, streaming progress. |
+| `GET /v1/developer/earnings` | `DEV_SELLER` | Aggregates double-entry `ledger_entries` into Gross Sales, Platform Commission/Inference Deduction, and Net Withdrawable `RM`. |
+
+### 4.2 Canonical Task Output Schemas (Pydantic v2)
+
+```python
+from typing import Literal
+from pydantic import BaseModel, Field
+
+class CitationRef(BaseModel):
+    chunk_id: str = Field(..., description="Exact ID from rag_chunks, e.g. 'LHDN-CLASS-004'")
+    excerpt: str = Field(..., description="Short supporting quote or code definition")
+
+# P0 Category 1: Multilingual Customer Replies & Cross-Border Order Extraction
+class OrderLineItem(BaseModel):
+    item_name: str
+    sku_or_variant: str | None = None
+    quantity: int = Field(..., ge=1)
+    modification_note: str | None = Field(None, description="Captures Manglish changes e.g. 'changed from 3 to 5'")
+
+class CustomerReplyAndOrderOutput(BaseModel):
+    detected_customer_languages: list[Literal["BM", "EN", "ZH", "MANGLISH"]]
+    intent: Literal["ORDER_PLACEMENT", "ORDER_MODIFICATION", "SHIPPING_CROSS_BORDER", "REFUND_ISSUE", "GENERAL_FAQ"]
+    suggested_reply: str = Field(..., description="Polite reply matching the customer's exact language/register")
+    destination_country: Literal["MY", "SG", "OTHER"] = "MY"
+    extracted_items: list[OrderLineItem] = []
+    requires_human_escalation: bool = False
+    citations: list[CitationRef] = []
+
+# P0 Category 2: Invoice & Receipt Extraction for MyInvois e-Invoicing
+class InvoiceLineItem(BaseModel):
+    description: str
+    quantity: float = Field(..., gt=0)
+    unit_price_minor: int = Field(..., description="Minor currency units (sen/cents)")
+    line_total_minor: int
+    suggested_lhdn_classification_code: str = Field(..., pattern=r"^\d{3}$", description="e.g. '004'")
+    tax_type: Literal["SST_6", "SST_8", "SST_10", "EXEMPT", "OUT_OF_SCOPE_CROSS_BORDER"]
+
+class MyInvoisExtractionOutput(BaseModel):
+    supplier_name: str
+    supplier_ssm_or_reg: str | None = None
+    supplier_tin: str | None = None
+    invoice_number: str | None = None
+    invoice_date_iso: str | None = Field(None, description="YYYY-MM-DD")
+    original_currency: Literal["MYR", "SGD", "CNY", "USD"]
+    cross_border_conversion_required: bool
+    subtotal_minor: int
+    tax_total_minor: int
+    grand_total_minor: int
+    arithmetic_warning: bool = Field(..., description="True if line items + tax != grand_total")
+    needs_human_review: bool = False
+    line_items: list[InvoiceLineItem]
+    citations: list[CitationRef] = Field(..., description="Citations to LHDN Classification & Tax Code RAG chunks")
+```
+
+### 4.3 External Developer Webhook Contract & Security Hardening
+
+Developers choosing **Path B (Bring-Your-Own Backend)** implement a single HTTPS endpoint:
+
+* **Outbound Request (`FastAPI → Developer Endpoint`):**
+  * **Headers:**
+    * `Content-Type: application/json`
+    * `X-KedaiAI-Run-Id: <uuid>`
+    * `X-KedaiAI-Timestamp: <unix_epoch_seconds>`
+    * `X-KedaiAI-Signature: sha256=<hex(HMAC_SHA256(webhook_secret, f"{timestamp}.{raw_body}"))>`
+  * **JSON Body:**
+    ```json
+    {
+      "run_id": "9f8c2b10-4a12-4e8e-9b2a-112233445566",
+      "category_slug": "myinvois-receipt-extraction",
+      "schema_key": "MyInvoisExtractionOutput.v1",
+      "pii_shield_applied": true,
+      "input": {
+        "text": null,
+        "files": [
+          {
+            "mime_type": "image/jpeg",
+            "signed_url": "https://xxxx.supabase.co/storage/v1/object/sign/receipts/...?token=...",
+            "expires_in_seconds": 300
+          }
+        ]
+      }
+    }
+    ```
+* **Expected Developer Response (`HTTP 200 OK`, `≤ 1 MB`, `≤ 20s`):**
+  ```json
+  {
+    "status": "ok",
+    "output": { "...matches MyInvoisExtractionOutput.v1..." },
+    "usage": { "developer_reported_latency_ms": 1420 }
+  }
+  ```
+* **SSRF & DNS-Rebinding Guard (`backend/security/ssrf.py`):**
+  1. Reject non-`https://` schemes immediately (unless `ALLOW_LOCAL_WEBHOOKS=true` AND `APP_ENV == "development"`; FastAPI startup raises `RuntimeError` if `ALLOW_LOCAL_WEBHOOKS=true` in production).
+  2. Resolve hostname via `socket.getaddrinfo` once, verify every resolved IP is globally routable (`not (ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_multicast or ip.is_reserved)`), and pin the `httpx.AsyncClient` connection to the validated IP while preserving TLS `SNI`.
+  3. Enforce `follow_redirects=False`, `timeout=20.0`, and streaming byte counter aborting at `1,048,576` bytes.
+
+---
+
+## 5. UI/UX Design System & Screen Architecture (`ui-ux-pro-max`)
+
+### 5.1 Visual Identity & Design Tokens
+Traditional Malaysian SME owners equate dark neon "AI hacker" UIs with risky, experimental tools. Following our verified `ui-ux-pro-max` B2B Fintech specification, KedaiAI uses a **High-Trust Light-Mode-First** visual system inspired by trusted regional financial & commerce portals.
+
+* **Typography:** **`Plus Jakarta Sans`** (`300, 400, 500, 600, 700`) for UI & headings; **`JetBrains Mono`** (or `tabular-nums` utility) strictly for `RM` pricing, scorecard percentages, latency timers, and raw JSON toggle.
+* **Verified Color Tokens (WCAG 2.1 AA `≥ 4.5:1` Contrast):**
+
+| Semantic Token | Hex | CSS Variable | Usage |
+| :--- | :--- | :--- | :--- |
+| **Background Surface** | `#F8FAFC` | `--color-background` | Clean slate page canvas |
+| **Card Surface** | `#FFFFFF` | `--color-card` | Elevated comparison cards & scorecards (`1px solid #E2E8F0`) |
+| **Primary Foreground** | `#1E293B` | `--color-foreground` | Primary headings & body copy |
+| **Muted Foreground** | `#475569` | `--color-muted-foreground` | Secondary metadata & labels (`≥ 4.5:1` on `#FFFFFF` and `#F8FAFC`) |
+| **Trust Primary** | `#2563EB` | `--color-primary` | Brand identity, active step indicator, `Platform-Enforced` badges (`#FFFFFF` text) |
+| **Action Accent / CTA** | `#C2410C` / `#EA580C` | `--color-accent` | Primary conversion CTAs (*"Run Side-by-Side Test"*, *"Rent This AI"*) — use `#FFFFFF` text on `#C2410C` (`5.18:1` AA) or `#0F172A` text on `#FB923C` |
+| **Verified Tier A** | `#15803D` (bg `#DCFCE7`) | `--color-tier-a` | `Tier A Verified` scorecard pill & verified citation chips |
+| **Self-Declared / Warning** | `#B45309` (bg `#FEF3C7`) | `--color-warning` | `Self-Declared Privacy` webhook badge & field diff highlight |
+| **Tier C / Error** | `#DC2626` (bg `#FEE2E2`) | `--color-destructive` | Uncited baseline warning, schema failure, `Re-test Required` pill |
+
+### 5.2 Persistent 7-Step Progress Rail & Language Toggle
+Every buyer screen renders a compact horizontal **Step Progress Rail** (`1. Pilih Tugas / Select Task` → `2. Compare` → `3. Seller` → `4. Try Sample` → `5. Running` → `6. Results` → `7. Rent (Sim)`) plus a 1-click **`EN | BM`** UI label toggle (~60 lightweight dictionary strings covering the SME buyer path).
+
+### 5.3 Key Screen Wireframes
+
+#### Screen A: Step 1 — Smart Matching + Task Categories (`/`)
+```
++-----------------------------------------------------------------------------------+
+| KedaiAI  [Tested AI for Malaysian SMEs]              [EN | BM]  [Developer Studio]|
++-----------------------------------------------------------------------------------+
+|  HERO: AI Services for Malaysian SMEs — Tested on Malaysian Data Before You Rent  |
+|  +-----------------------------------------------------------------------------+  |
+|  | [Sparkles SVG] Describe your business task in BM, English, 中文, or Manglish |  |
+|  | "Kedai saya jual barang dapur ke SG, customer WhatsApp BM campur Cina,      |  |
+|  |  resit supplier pula nak kena masuk MyInvois. Bajet RM50/bulan..."          |  |
+|  | Budget: [<= RM 50/mo v]  Languages: [x BM] [x Manglish] [x 中文]  [Match ->] |  |
+|  +-----------------------------------------------------------------------------+  |
+|                                                                                   |
+|  OR BROWSE VERIFIED TASK CATEGORIES:                                              |
+|  +--------------------------------------+ +-------------------------------------+ |
+|  | 1. Multilingual Customer Replies     | | 2. Invoice & Receipt -> MyInvois    | |
+|  |    & Cross-Border Order Extraction   | |    Field Extraction (Vision + RAG)  | |
+|  | [BM] [EN] [中文] [Manglish]           | | [MYR] [SGD] [RMB] [LHDN Code Cited] | |
+|  | 3 Tested Services · From RM 0.05/run | | 3 Tested Services · From RM 0.10/run| |
+|  | [Compare Scorecards ->]              | | [Compare Scorecards ->]             | |
+|  +--------------------------------------+ +-------------------------------------+ |
++-----------------------------------------------------------------------------------+
+```
+
+#### Screen B: Step 2 & 3 — 4-Pillar Trust Matrix & Evidence Drawer (`/tasks/[slug]`)
+```
++-----------------------------------------------------------------------------------+
+| Category: Invoice & Receipt -> MyInvois Fields     [Compare Selected in Sandbox (2)]
++-------------------+------------------+-----------------+---------------+----------+
+| Service & Seller  | Quality (n=20)   | Sources (RAG)   | Privacy (PDPA)| Pricing  |
++-------------------+------------------+-----------------+---------------+----------+
+| [x] MyInvois      | [TIER A · 93%]   | [Official LHDN] | [Platform-    | RM 0.35  |
+|     Vision+RAG    | 19/20 receipts   | Code Table v1.1 |  Enforced]    | /run     |
+| By: CyberAI Sdn   | MYR:95% RMB:90%  | Faithfulness:   | DB: SG | ZDR  | RM 59/mo |
+| [SSM Verified] -> | p95: 3.4s [Info] | 96%             | No Training   | (300 run)|
++-------------------+------------------+-----------------+---------------+----------+
+| [x] DocuScan      | [TIER B · 84%]   | [Merchant KB]   | [Self-Declared| RM 0.25  |
+|     Cross-Border  | 17/20 receipts   | Cross-border    |  Webhook]     | /run     |
+| By: Arif Labs     | MYR:82% RMB:92%  | Faithfulness:   | [PII Mask ON] | RM 45/mo |
+| [KYC Verified] -> | p95: 2.8s [Info] | 85%             | Seller API    | (300 run)|
++-------------------+------------------+-----------------+---------------+----------+
+| [ ] FastOCR Lite  | [TIER C · 58%]   | [Uncited Model] | [Platform-    | RM 0.10  |
+|     Basic         | 11/20 receipts   | 0% Citations    |  Enforced]    | /run     |
++-------------------+------------------+-----------------+---------------+----------+
+```
+
+#### Screen C: Steps 4, 5 & 6 — Side-by-Side Live Sandbox & Field Diff (`/sandbox`)
+```
++-----------------------------------------------------------------------------------+
+| SAMPLE INPUT: [Sample 1: Kedai Hardware Thermal Receipt (SST)] [Sample 2: RMB Inv]|
+| [Receipt Image Preview]                 [x] Auto-Mask MyKad & +60 Phones (Active) |
+|                                                        [Run Live Comparison (Free)]
++-----------------------------------------+-----------------------------------------+
+| MyInvois Vision+RAG (Tier A · 2.3s)     | FastOCR Lite Basic (Tier C · 1.4s)      |
++-----------------------------------------+-----------------------------------------+
+| Supplier: Perniagaan Besi Maju Sdn Bhd  | Supplier: Perniagaan Besi Maju          |
+| SSM: 202101009876   Currency: MYR       | SSM: null           Currency: MYR       |
+| Grand Total: RM 159.00 (SST 6%: RM 9.00)| Grand Total: RM 150.00  <-- [DIFF ALERT]|
+| LHDN Class: [004 - General Merchandise] | LHDN Class: [099 - Unknown] <-- [HALLUC]|
+|   └─ Cited: LHDN Code Table v1.1 §004   |   └─ [!] No Verified Sources Cited      |
+|                                         |                                         |
+| [Rent This AI — RM 0.35/run | RM 59/mo] | [Rent This AI — RM 0.10/run]            |
++-----------------------------------------+-----------------------------------------+
+  *MyInvois-Ready Draft Fields — Verify before official LHDN portal submission.
+```
+
+#### Screen D: Step 7 — Simulation-Watermarked MYR Checkout Modal
+```
++-----------------------------------------------------------------------+
+| [SIMULATION — DEMO ENVIRONMENT · NO REAL BANK TRANSACTION]            |
+| Rent: MyInvois Vision+RAG (v1.2 Verified)                             |
+|                                                                       |
+| Choose Plan:                                                          |
+|  (o) Monthly Organisation Plan — RM 59.00 / month (300 team runs)     |
+|  ( ) Pay-Per-Use Wallet Top-Up — RM 15.00 credit (RM 0.35 / valid run)|
+|      *Protected by KedaiAI: RM 0.00 charged if a run times out/fails. |
+|                                                                       |
+| Payment Method (Simulated MYR):                                       |
+|  [DuitNow QR]   [FPX Online Banking (Text List)]   [GrabPay]   [Card] |
+|                                                                       |
+| Breakdown: Developer Payout (75%): RM 44.25 | KedaiAI + Compute: 14.75|
+|                             [Cancel]   [Simulate Instant Payment ->]  |
++-----------------------------------------------------------------------+
+```
+
+---
+
+## 6. Recommended Repository Structure
+
+```text
+kedai-ai-malaysia/
+├── PRD.md                         # Product Requirements Document
+├── requirements.md                # EARS Functional, NFR & Edge-Case Specs
+├── design.md                      # System, Schema, API & UI/UX Architecture
+├── frontend/                      # Next.js 15 App Router (Deploy -> Vercel sin1)
+│   ├── src/app/
+│   │   ├── page.tsx               # Step 1: Smart Matching + Task Categories
+│   │   ├── tasks/[slug]/page.tsx  # Step 2: 4-Pillar Trust Matrix & Evidence Drawer
+│   │   ├── sellers/[id]/page.tsx  # Step 3: SSM/KYC Verified Seller Profile
+│   │   ├── sandbox/page.tsx       # Steps 4-6: Side-by-Side SSE Sandbox & Field Diff
+│   │   ├── workspace/page.tsx     # Step 7+: Rented AI Workspace & Simulated Checkout
+│   │   └── developer/page.tsx     # Seller Studio, Live Retest & RM Earnings Console
+│   ├── src/components/            # shadcn/ui + TrustBadges + CitationDrawer + CheckoutSim
+│   └── src/lib/i18n-bm.ts         # Lightweight ~60-string EN/BM SME buyer toggle
+├── backend/                       # FastAPI Python 3.12 (Deploy -> Render singapore)
+│   ├── app/
+│   │   ├── main.py                # FastAPI app, CORS, production SSRF startup check
+│   │   ├── db.py                  # Async SQLAlchemy (port 6543, statement_cache_size=0)
+│   │   ├── auth.py                # Supabase JWT verification & org dependency
+│   │   ├── schemas/               # Pydantic v2 task outputs & API payloads
+│   │   ├── services/
+│   │   │   ├── smart_matcher.py   # BM/EN/ZH/Manglish -> category & budget ranker
+│   │   │   ├── router.py          # Parallel asyncio Hosted + Webhook SSE executor
+│   │   │   ├── pii_shield.py      # MyKad IC & +60/+65 phone redactor
+│   │   │   ├── ssrf_client.py     # DNS-pinned httpx client + HMAC-SHA256 signer
+│   │   │   ├── benchmark.py       # 20-case hidden runner + cross-provider LLM judge
+│   │   │   └── ledger.py          # Double-entry integer sen hold/capture/release
+│   │   └── routers/               # /v1/match, /v1/sandbox, /v1/checkout, /v1/developer
+│   └── requirements.txt
+├── demo-webhook-seller/           # Standalone FastAPI micro-app playing 3rd-party seller
+│   └── main.py                    # Verifies X-KedaiAI-Signature & processes sample requests
+└── seed/
+    ├── lhdn_myinvois_codes.md     # Official LHDN Classification (001-045) & Tax Code RAG corpus
+    ├── merchant_shipping_faq.md   # MY-SG cross-border merchant policy RAG corpus
+    ├── test_cases_replies.json    # 3 public + 20 hidden BM/EN/ZH/Manglish messages
+    └── test_cases_receipts.json   # 3 public + 20 hidden MYR/SGD/RMB receipt metadata & ground truth
+```
