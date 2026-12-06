@@ -107,7 +107,7 @@ BASELINES: dict[str, dict] = {}
 # {REPLIES: {"passed_cases": 11, "total_cases": 20, "composite_score": 58.5, "measured_on": "2026-12-06", "tool": BASELINE_TOOL}}
 MEASURED_BASELINES: dict[str, dict] = {}
 
-# Shown when Smart Matching finds no live category (FR-SM.3).
+# Categories on the roadmap (GET /v1/next-categories).
 NEXT_CATEGORIES = [
     {"slug": "ledger-audit-review", "title_en": "Ledger Audit Review", "title_bm": "Semakan Audit Lejar",
      "pitch_en": "For audit-exempt companies: flags duplicates, SST mismatches and FX errors with the row and rule. Not a statutory audit."},

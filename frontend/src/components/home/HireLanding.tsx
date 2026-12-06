@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import Icon from "@/components/Icon";
 import JobForm from "@/components/hire/JobForm";
@@ -53,8 +52,6 @@ export default function HireLanding() {
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
             <button type="button" onClick={() => start(category)} aria-expanded={open} aria-controls="job-form-panel"
               className="btn min-h-12 bg-accent px-6 text-base text-cream-50 hover:bg-accent-hover">Start a job <Icon name="arrow" size={18} /></button>
-            <Link href="/match" className="btn min-h-12 border border-white/25 bg-white/5 px-6 text-base text-white hover:bg-white/10">
-              <Icon name="sparkles" size={18} />Describe it in BM / 中文 / Manglish</Link>
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-slate-400">
             <span>Or jump straight to:</span>

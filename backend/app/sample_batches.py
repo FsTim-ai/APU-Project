@@ -1,4 +1,4 @@
-"""Demo batches for the job form's "Load sample batch" button (form-first design §6.1).
+"""Demo data for the job form's "Fill demo data" buttons (form-first design §6.1): a job title plus the items.
 
 Receipts are rendered with the same renderer as the hidden set, so their arithmetic is consistent, but
 use suppliers and items that are NOT in the hidden set. Chats are public-style messages written here.
@@ -38,15 +38,18 @@ def _cny(i: int) -> str:
                           f"2026-10-{(i % 27) + 1:02d}", "CNY", items, [1 + (i + k) % 3 for k in range(len(items))], None)[0]
 
 
+# kind -> (category, job title the demo types into "What's the job?", items for "Job details")
 BATCHES = {
-    "rmb": (RECEIPTS, lambda: [_cny(i) for i in range(7)] + [_myr(i) for i in range(3)]),
-    "myr": (RECEIPTS, lambda: [_myr(i) for i in range(9)] + [_cny(0)]),
-    "chats": (REPLIES, lambda: list(CHATS)),
+    "rmb": (RECEIPTS, "Ekstrak resit supplier China & Malaysia untuk MyInvois",
+            lambda: [_cny(i) for i in range(7)] + [_myr(i) for i in range(3)]),
+    "myr": (RECEIPTS, "Ekstrak resit supplier tempatan untuk MyInvois",
+            lambda: [_myr(i) for i in range(9)] + [_cny(0)]),
+    "chats": (REPLIES, "Balas chat WhatsApp pelanggan & catat pesanan", lambda: list(CHATS)),
 }
 
 
 def sample_batch(kind: str) -> dict | None:
     if kind not in BATCHES:
         return None
-    category_slug, build = BATCHES[kind]
-    return {"kind": kind, "category_slug": category_slug, "items": build()}
+    category_slug, job_title, build = BATCHES[kind]
+    return {"kind": kind, "category_slug": category_slug, "job_title": job_title, "items": build()}

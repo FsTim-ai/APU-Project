@@ -72,13 +72,20 @@ SCHEMA_REGISTRY = {
 # ----------------------------------------------------------------------------- form-first task requests
 class TaskQuoteIn(BaseModel):
     """One job form submission (form-first design §6.1): the items plus what matters to the SME."""
-    category_slug: str
+    category_slug: str | None = None  # None: picked from job_title + items (matcher.route_job)
+    job_title: str = Field("", max_length=200)
     items: list[str] = []
     items_text: str | None = None  # alternative to items: one block per item, separated by lines equal to '---'
     details: dict[str, str | bool] = {}
     priority: Literal["QUALITY", "BALANCED", "PRICE"] = "BALANCED"
     privacy_strict: bool = False
     budget_sen: int | None = Field(None, ge=1)
+
+
+class JobRouteIn(BaseModel):
+    """What the SME typed so far: which AI freelancers can do this job?"""
+    job_title: str = Field("", max_length=200)
+    items: list[str] = Field(default_factory=list, max_length=50)
 
 
 class TaskCreateIn(BaseModel):

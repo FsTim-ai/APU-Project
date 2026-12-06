@@ -31,7 +31,8 @@ function Matches() {
   const [forceOverrun, setForceOverrun] = useState(false);
 
   useEffect(() => { setStored(loadStoredQuote()); setLoaded(true); }, []);
-  const category = stored?.request.category_slug;
+  // The backend picks the category from the job title + details; older saved quotes only have it on the request.
+  const category = stored?.quote.category_slug ?? stored?.request.category_slug ?? "";
   useEffect(() => {
     if (category) api<{ services: Service[] }>(`/v1/categories/${category}/services`).then((d) => setServices(d.services)).catch(() => setServices([]));
   }, [category]);
@@ -43,7 +44,7 @@ function Matches() {
   const tp = quote.task_profile;
   const mostlyZh = (tp.segment_share.ZH ?? 0) >= 0.5;
   const reasonOf = (m: Match) => (mostlyZh ? m.reason.zh : lang === "bm" ? m.reason.bm : m.reason.en);
-  const summary = [`${tp.n_items} ${NOUN[request.category_slug] ?? "items"}`,
+  const summary = [`${tp.n_items} ${NOUN[category] ?? "items"}`,
     ...Object.entries(tp.segment_share).map(([s, v]) => `${SEG[s] ?? s} ${Math.round(v * 100)}%`),
     `~${tp.total_input_tokens.toLocaleString()} input tokens`].join(" · ");
 
@@ -102,7 +103,7 @@ function Matches() {
         {quote.matches.length === 0 && <div className="card p-5 text-sm">No freelancer fits these settings. Try a higher budget or untick the privacy box.</div>}
         {quote.matches.map((m) => (
           <MatchCard key={m.slug} match={m} reason={reasonOf(m)} hiring={busy === m.slug}
-            demoHref={`/sandbox?cat=${request.category_slug}&v=${encodeURIComponent(m.version_id)}&item=quote`}
+            demoHref={`/sandbox?cat=${category}&v=${encodeURIComponent(m.version_id)}&item=quote`}
             onPortfolio={() => setPortfolio(services.find((s) => s.slug === m.slug) ?? null)} onHire={() => hire(m)} />))}
       </div>
 

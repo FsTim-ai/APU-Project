@@ -15,8 +15,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from . import config, store
 from .seed_cases import REPLIES, public_samples
 from .sample_batches import sample_batch
-from .schemas import TaskCreateIn, TaskQuoteIn
-from .services import executor, ledger, matcher, pricing, tasks
+from .schemas import JobRouteIn, TaskCreateIn, TaskQuoteIn
+from .services import executor, ledger, pricing, tasks
 from .services.benchmark import run_benchmark
 from .services.estimator import estimate
 from .services.tokens import count_tokens
@@ -107,18 +107,6 @@ def _ssm_display(org: dict) -> str | None:
 @app.get("/v1/health/warmup")
 async def warmup():
     return {"status": "warm", "db": "in-memory", "gateway": "mock-ai", "env": config.APP_ENV}
-
-
-class MatchIn(BaseModel):
-    text: str = Field(..., min_length=3, max_length=2000)
-    budget_sen: int | None = Field(None, ge=1, le=100_000)  # the most the SME will pay for one task
-    languages: list[str] = []
-
-
-@app.post("/v1/match")
-async def match(body: MatchIn):
-    return matcher.match(body.text, body.budget_sen, body.languages, store.CATEGORIES, store.SERVICES,
-                         lambda s: store.active_version(s), store.NEXT_CATEGORIES, _item_likely_sen)
 
 
 @app.get("/v1/next-categories")
@@ -441,6 +429,12 @@ async def task_sample_batch(kind: str = "rmb"):
     if batch is None:
         raise HTTPException(422, "kind must be rmb, myr or chats")
     return batch
+
+
+@app.post("/v1/tasks/route")
+async def task_route(body: JobRouteIn):
+    """The job form as the SME types: which category of AI freelancers can do the job described."""
+    return tasks.route_job(body.job_title, body.items)
 
 
 @app.post("/v1/tasks/quote")

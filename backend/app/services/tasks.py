@@ -16,7 +16,7 @@ from datetime import datetime, timezone
 from .. import config, store
 from ..schemas import TaskQuoteIn
 from ..seed_cases import REPLIES
-from . import executor, ledger, pricing
+from . import executor, ledger, matcher, pricing
 from .estimator import charge_sen, display_rm, estimate
 from .ranker import rank
 from .task_profile import profile_items
@@ -73,17 +73,42 @@ def _candidates(category_slug: str) -> list[tuple[dict, dict]]:
     return out
 
 
+NO_ROUTE_MESSAGE = ("We don't have AI freelancers for this job yet. Describe it in other words, e.g. "
+                    "'extract receipts for MyInvois' or 'reply to customer chats'.")
+
+
+def route_job(job_title: str, items: list[str]) -> dict:
+    """Which category (and so which AI freelancers) can do the job the SME described."""
+    slug = matcher.route_job(job_title, items)
+    if slug is None:
+        return {"category_slug": None, "message": NO_ROUTE_MESSAGE}
+    cat = store.CATEGORIES[slug]
+    return {"category_slug": slug, "title_en": cat["title_en"], "title_bm": cat["title_bm"],
+            "service_count": len(_candidates(slug)), "message": None}
+
+
+def _resolve_category(body: TaskQuoteIn, items: list[str]) -> str:
+    """An explicit category wins; otherwise the job title + job details pick one."""
+    if body.category_slug is not None:
+        if body.category_slug not in store.CATEGORIES:
+            raise TaskError(404, "Category not found.")
+        return body.category_slug
+    slug = matcher.route_job(body.job_title, items)
+    if slug is None:
+        raise TaskError(422, NO_ROUTE_MESSAGE)
+    return slug
+
+
 def create_quote(org_id: str, body: TaskQuoteIn) -> dict:
-    if body.category_slug not in store.CATEGORIES:
-        raise TaskError(404, "Category not found.")
     items = split_items(body)
-    task_profile = profile_items(body.category_slug, items)
-    ranked = rank(body.category_slug, task_profile, _candidates(body.category_slug), body.priority,
+    category_slug = _resolve_category(body, items)
+    task_profile = profile_items(category_slug, items)
+    ranked = rank(category_slug, task_profile, _candidates(category_slug), body.priority,
                   body.privacy_strict, body.budget_sen)
     quote_id = str(uuid.uuid4())
     expires = clock() + config.QUOTE_TTL_MIN * 60
     store.QUOTES[quote_id] = {
-        "id": quote_id, "org_id": org_id, "category_slug": body.category_slug, "items": items,
+        "id": quote_id, "org_id": org_id, "category_slug": category_slug, "job_title": body.job_title, "items": items,
         "details": body.details, "input_hash": hashlib.sha256("\x1e".join(items).encode()).hexdigest(),
         "per_service": {m["slug"]: {"version_id": store.active_version(m["slug"])["id"], "quote": m["quote"],
                                     "rate_sen_per_1k": store.SERVICES[m["slug"]]["rate_sen_per_1k"]}
@@ -91,9 +116,10 @@ def create_quote(org_id: str, body: TaskQuoteIn) -> dict:
         "task_profile": task_profile, "expires_ts": expires, "expires_at": _iso(expires),
     }
     public_matches = [{k: v for k, v in m.items() if k != "parts"} for m in ranked["matches"]]
-    return {"quote_id": quote_id, "expires_at": _iso(expires), "task_profile": task_profile,
+    return {"quote_id": quote_id, "expires_at": _iso(expires), "category_slug": category_slug, "job_title": body.job_title,
+            "task_profile": task_profile,
             "matches": public_matches, "excluded": ranked["excluded"], "coverage_gaps": ranked["coverage_gaps"],
-            "baseline": store.BASELINES[body.category_slug]}
+            "baseline": store.BASELINES[category_slug]}
 
 
 # ----------------------------------------------------------------------------- create a task (hold the max)

@@ -61,28 +61,6 @@ def test_manglish_correction_high_vs_low():
     assert mock_ai.extract_replies(t, "low")["extracted_items"][0]["quantity"] == 3
 
 
-def test_smart_matching_budget_is_per_task():
-    r = client.post("/v1/match", json={"text": "Kedai saya jual baju ke Singapura, customer tanya dalam BM dengan Cina, bajet 12 sen satu reply"}).json()
-    assert r["matched"] and r["categories"][0]["slug"] == "multilingual-customer-replies"
-    assert r["budget_sen"] == 12 and "max_budget_per_job_sen" not in r
-    svcs = r["categories"][0]["services"]
-    assert svcs and all(s["item_likely_sen"] <= 12 for s in svcs)
-    assert "price_per_job_sen" not in json.dumps(r) and "price_per_run_sen" not in json.dumps(r)
-    assert r["message"].startswith("Berdasarkan")
-
-
-def test_monthly_budget_is_not_read_as_a_task_budget():
-    r = client.post("/v1/match", json={"text": "customer WhatsApp BM, bajet RM 300 sebulan"}).json()
-    assert r["matched"] and r["budget_sen"] is None
-    assert len(r["categories"][0]["services"]) == 3  # nothing filtered out by a monthly figure
-
-
-def test_unmatched_lists_next_categories():
-    r = client.post("/v1/match", json={"text": "nak buat poster untuk kedai"}).json()
-    assert not r["matched"]
-    assert {c["slug"] for c in r["next_categories"]} == {"ledger-audit-review", "sales-analytics", "cash-flow-projection"}
-
-
 def test_checkout_is_idempotent_wallet_topup():
     h = {"Idempotency-Key": "k1"}
     body = {"service_slug": "pasarchat-pro", "topup_sen": 1000}

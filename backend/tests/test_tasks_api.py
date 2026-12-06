@@ -153,6 +153,16 @@ def test_sample_batch_chats_and_no_hidden_leak():
     assert not hidden & set(chats["items"])
 
 
+def test_sample_batch_job_title_routes_to_its_category():
+    # the demo fills the free-text job form, so its title must pick the same AI freelancers a real SME would get
+    for kind in ("rmb", "myr", "chats"):
+        b = client.get("/v1/tasks/sample-batch", params={"kind": kind}).json()
+        assert b["job_title"].strip()
+        q = client.post("/v1/tasks/quote", json={"job_title": b["job_title"], "items": b["items"]})
+        assert q.status_code == 200, q.text
+        assert q.json()["category_slug"] == b["category_slug"]
+
+
 def test_sample_batch_unknown_kind():
     assert client.get("/v1/tasks/sample-batch", params={"kind": "nope"}).status_code == 422
 

@@ -1,11 +1,19 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import ItemsInput, { MAX_CHARS, MAX_ITEMS } from "./ItemsInput";
-import { api, createQuote, saveStoredQuote, splitItems, ApiError, type Category, type Priority, type Sample, type TaskQuoteIn } from "@/lib/api";
+import ItemsInput, { joinItems, MAX_CHARS, MAX_ITEMS } from "./ItemsInput";
+import { api, createQuote, getSampleBatch, routeJob, saveStoredQuote, splitItems, ApiError, type Category, type JobRoute, type Priority, type Sample, type SampleBatchKind, type TaskQuoteIn } from "@/lib/api";
 import { useLang } from "@/lib/i18n";
 
 const RECEIPTS = "myinvois-receipt-extraction";
+const ROUTE_DEBOUNCE_MS = 400;
+const MAX_TITLE = 200;
+const DEMOS: { kind: SampleBatchKind; en: string; bm: string }[] = [
+  { kind: "rmb", en: "Receipts · mostly RMB (10)", bm: "Resit · kebanyakan RMB (10)" },
+  { kind: "myr", en: "Receipts · mostly MYR (10)", bm: "Resit · kebanyakan MYR (10)" },
+  { kind: "chats", en: "Customer chats (6)", bm: "Chat pelanggan (6)" },
+];
+const DEMO_SHOP_POLICY = "Delivery Semenanjung RM 8 flat, free above RM 100. Sabah/Sarawak RM 15. Singapore RM 25. Kipas meja stok tinggal 5 unit.";
 const PRIORITIES: { id: Priority; en: string; bm: string }[] = [
   { id: "QUALITY", en: "Best quality", bm: "Kualiti terbaik" },
   { id: "BALANCED", en: "Balanced", bm: "Seimbang" },
@@ -14,11 +22,16 @@ const PRIORITIES: { id: Priority; en: string; bm: string }[] = [
 
 type Props = { categories: Category[]; initialCategory: string };
 
-/** The job form (form-first design §6.1): the items plus what matters to the SME. */
+/** The job form (form-first design §6.1): the job in the SME's own words, the job details, and what matters to them.
+ * The job title + details pick which AI freelancers can do it (POST /v1/tasks/route). */
 export default function JobForm({ categories, initialCategory }: Props) {
   const router = useRouter();
   const { lang } = useLang();
-  const [category, setCategory] = useState(initialCategory || RECEIPTS);
+  const [jobTitle, setJobTitle] = useState(() => {
+    const c = categories.find((x) => x.slug === initialCategory);
+    return c ? (lang === "bm" ? c.title_bm : c.title_en) : "";
+  });
+  const [route, setRoute] = useState<JobRoute | null>(null);
   const [text, setText] = useState("");
   const [samples, setSamples] = useState<string[]>([]);
   const [priority, setPriority] = useState<Priority>("BALANCED");
@@ -33,13 +46,44 @@ export default function JobForm({ categories, initialCategory }: Props) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
+  const items = splitItems(text);
+  const itemsKey = items.join("\x1e");
+  const hasInput = jobTitle.trim() !== "" || items.length > 0;
+  const category = (hasInput && route?.category_slug) || "";
+
+  // Ask the backend which AI freelancers fit, once the SME pauses typing.
   useEffect(() => {
+    if (!hasInput) return;
+    const ctrl = new AbortController();
+    const id = setTimeout(() => {
+      routeJob(jobTitle, itemsKey ? itemsKey.split("\x1e") : [], ctrl.signal)
+        .then(setRoute)
+        .catch(() => { if (!ctrl.signal.aborted) setRoute(null); });
+    }, ROUTE_DEBOUNCE_MS);
+    return () => { clearTimeout(id); ctrl.abort(); };
+  }, [jobTitle, itemsKey, hasInput]);
+
+  useEffect(() => {
+    if (!category) return;
     api<{ samples: Sample[] }>(`/v1/categories/${category}/services`).then((d) => setSamples(d.samples.map((s) => s.text))).catch(() => setSamples([]));
   }, [category]);
 
-  const items = splitItems(text);
   const isReceipts = category === RECEIPTS;
-  const invalid = items.length === 0 || items.length > MAX_ITEMS || items.some((t) => t.length > MAX_CHARS);
+
+  async function fillDemo(kind: SampleBatchKind) {
+    try {
+      const b = await getSampleBatch(kind);
+      setJobTitle(b.job_title);
+      setText(joinItems(b.items));
+      if (kind === "chats") setPolicy(DEMO_SHOP_POLICY);
+      setErr(null);
+    } catch (ex) {
+      setErr(ex instanceof ApiError ? ex.message : "Could not load the demo data");
+    }
+  }
+
+  const itemsInvalid = items.length === 0 || items.length > MAX_ITEMS || items.some((t) => t.length > MAX_CHARS);
+  const invalid = itemsInvalid || !category;
 
   function details(): Record<string, string | boolean> {
     return isReceipts ? { home_currency: homeCurrency, sst_registered: sst, suggest_lhdn_codes: lhdn }
@@ -48,14 +92,18 @@ export default function JobForm({ categories, initialCategory }: Props) {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (invalid) { setErr(items.length === 0 ? "Add at least one item." : "Check the item limits above."); return; }
+    if (invalid) {
+      setErr(items.length === 0 ? "Add the job details." : !category ? "Describe the job so we can find AI freelancers for it." : "Check the item limits above.");
+      return;
+    }
     const budget = Number(budgetRm);
-    const request: TaskQuoteIn = { category_slug: category, items, details: details(), priority, privacy_strict: privacy,
+    // No category_slug: the backend picks it from the same title + details, so the quote never disagrees with the form.
+    const request: TaskQuoteIn = { job_title: jobTitle.trim(), items, details: details(), priority, privacy_strict: privacy,
       budget_sen: budgetRm && budget > 0 ? Math.round(budget * 100) : null };
     setBusy(true); setErr(null);
     try {
       const quote = await createQuote(request);
-      saveStoredQuote({ request, quote });
+      saveStoredQuote({ request: { ...request, category_slug: quote.category_slug }, quote });
       router.push("/hire/matches");
     } catch (ex) {
       setErr(ex instanceof ApiError ? ex.message : "Could not get a quote");
@@ -66,21 +114,21 @@ export default function JobForm({ categories, initialCategory }: Props) {
   return (
     <form onSubmit={submit} className="grid gap-4 lg:grid-cols-[1fr_20rem]" noValidate>
       <section className="card space-y-4 p-4 sm:p-5">
-        <fieldset>
-          <legend className="mb-2 text-sm font-bold">{lang === "bm" ? "Jenis kerja" : "What's the job?"}</legend>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {categories.map((c) => (
-              <label key={c.slug} className={`flex min-h-14 cursor-pointer items-start gap-3 rounded-xl border p-3 ${category === c.slug ? "border-primary bg-blue-50" : "border-border bg-white"}`}>
-                <input type="radio" name="category" className="mt-1 h-4 w-4 accent-blue-600" checked={category === c.slug}
-                  onChange={() => { setCategory(c.slug); setText(""); }} />
-                <span><span className="block text-sm font-semibold">{lang === "bm" ? c.title_bm : c.title_en}</span>
-                  <span className="block text-xs text-muted">{c.service_count} tested AI freelancers</span></span>
-              </label>))}
-          </div>
-        </fieldset>
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-border bg-slate-50 p-2.5">
+          <span className="text-xs font-bold text-muted">{lang === "bm" ? "Isi data demo:" : "Fill demo data:"}</span>
+          {DEMOS.map((d) => (
+            <button key={d.kind} type="button" className="btn-ghost min-h-9 text-xs" onClick={() => fillDemo(d.kind)}>{lang === "bm" ? d.bm : d.en}</button>))}
+        </div>
+        <div>
+          <label htmlFor="job-title" className="mb-1 block text-sm font-bold">{lang === "bm" ? "Apa kerjanya?" : "What's the job?"}</label>
+          <input id="job-title" className="input" maxLength={MAX_TITLE} value={jobTitle} onChange={(e) => setJobTitle(e.target.value)}
+            placeholder={lang === "bm" ? "Contoh: Ekstrak resit supplier untuk MyInvois" : "e.g. Extract supplier receipts for MyInvois"}
+            aria-describedby="job-route" />
+          <RouteHint id="job-route" route={hasInput ? route : null} lang={lang} />
+        </div>
         <ItemsInput category={category} value={text} onChange={setText} samples={samples} />
-        <p className="text-xs text-muted">The settings below are saved with your task. The simulated freelancers in this prototype don&apos;t apply them yet.</p>
-        {isReceipts ? (
+        {category && <p className="text-xs text-muted">The settings below are saved with your task. The simulated freelancers in this prototype don&apos;t apply them yet.</p>}
+        {!category ? null : isReceipts ? (
           <fieldset className="grid gap-3 sm:grid-cols-3">
             <legend className="sr-only">Receipt details</legend>
             <label className="text-sm"><span className="mb-1 block font-medium">Home currency</span>
@@ -122,5 +170,18 @@ export default function JobForm({ categories, initialCategory }: Props) {
         <p className="text-xs text-muted">Free. You only pay when you hire, and never more than the quoted maximum without your approval.</p>
       </aside>
     </form>
+  );
+}
+
+/** Which AI freelancers the job title + details matched, or why none did. */
+function RouteHint({ id, route, lang }: { id: string; route: JobRoute | null; lang: string }) {
+  if (!route) return <p id={id} className="mt-1 text-xs text-muted">{lang === "bm" ? "Tulis kerjanya; kami pilih AI yang sesuai." : "Describe the job; we pick the AI freelancers that fit."}</p>;
+  if (!route.category_slug) return <p id={id} role="status" className="mt-1 rounded-lg bg-warning-bg px-2 py-1 text-xs text-warning">{route.message}</p>;
+  const title = lang === "bm" ? route.title_bm : route.title_en;
+  return (
+    <p id={id} role="status" className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-primary">
+      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+      {title} · {route.service_count} tested AI freelancers
+    </p>
   );
 }

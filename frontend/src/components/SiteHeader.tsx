@@ -7,7 +7,6 @@ import { useLang } from "@/lib/i18n";
 
 const NAV = [
   { href: "/hire", label: "Hire for a job" },
-  { href: "/match", label: "Smart Match" },
   { href: "/workspace", label: "My tasks" },
   { href: "/agents", label: "Explore Agents" },
   { href: "/developer", label: "Creator Studio" },

@@ -65,7 +65,8 @@ export async function streamCompare(body: unknown, onEvent: (e: StreamEvent) => 
 // ---- form-first tasks (quote → hire → run). Prices arrive pre-formatted in `display`; never format them here.
 export type Priority = "QUALITY" | "BALANCED" | "PRICE";
 export type TaskQuoteIn = {
-  category_slug: string; items?: string[]; items_text?: string; details?: Record<string, string | boolean>;
+  /** Omit to let the backend pick the category from job_title + items. */
+  category_slug?: string; job_title?: string; items?: string[]; items_text?: string; details?: Record<string, string | boolean>;
   priority?: Priority; privacy_strict?: boolean; budget_sen?: number | null;
 };
 export type PriceRange = { min: string; likely: string; max: string };
@@ -86,7 +87,7 @@ export type TaskProfile = {
 };
 export type Baseline = { name: string; status: string; tool: string; scorecard: { composite_score: number; passed_cases: number; total_cases: number } | null };
 export type Quote = {
-  quote_id: string; expires_at: string; task_profile: TaskProfile; matches: Match[]; excluded: Exclusion[];
+  quote_id: string; expires_at: string; category_slug: string; job_title: string; task_profile: TaskProfile; matches: Match[]; excluded: Exclusion[];
   coverage_gaps: CoverageGap[]; baseline: Baseline;
 };
 export type TaskStatus = "HELD" | "RUNNING" | "PAUSED" | "COMPLETED" | "STOPPED_PARTIAL";
@@ -108,6 +109,11 @@ export type TaskEvent =
 const post = (body?: unknown): RequestInit => ({ method: "POST", body: body === undefined ? undefined : JSON.stringify(body) });
 
 export const createQuote = (body: TaskQuoteIn) => api<Quote>("/v1/tasks/quote", post(body));
+
+/** Which AI freelancers can do the job described (category_slug null + message when none). */
+export type JobRoute = { category_slug: string | null; title_en?: string; title_bm?: string; service_count?: number; message: string | null };
+export const routeJob = (jobTitle: string, items: string[], signal?: AbortSignal) =>
+  api<JobRoute>("/v1/tasks/route", { ...post({ job_title: jobTitle, items }), signal });
 
 /** Holds the quoted max. Throws ApiError(402) with data.need_sen when the wallet is short. */
 export const createTask = (quoteId: string, serviceSlug: string, forceOverrun = false) =>
@@ -155,7 +161,7 @@ export type Sample = { id: string; title: string; language_tag: string; text: st
 
 export type SampleBatchKind = "rmb" | "myr" | "chats";
 export const getSampleBatch = (kind: SampleBatchKind) =>
-  api<{ kind: SampleBatchKind; category_slug: string; items: string[] }>(`/v1/tasks/sample-batch?kind=${kind}`);
+  api<{ kind: SampleBatchKind; category_slug: string; job_title: string; items: string[] }>(`/v1/tasks/sample-batch?kind=${kind}`);
 
 /** What the job form hands to the matches page (sessionStorage["kedai.quote"]). */
 export type StoredQuote = { request: TaskQuoteIn; quote: Quote };

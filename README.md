@@ -1,7 +1,7 @@
 # kedAI — AI services for Malaysian SMEs, tested before you trust them
 
 Hackathon MVP built from [PRD.md](PRD.md), [requirements.md](requirements.md) and [design.md](design.md).
-The full 7-step flow works end to end: **Smart Match → Compare scorecards → Seller profile → Try samples →
+The full 7-step flow works end to end: **Job form → Compare scorecards → Seller profile → Try samples →
 Live parallel run (SSE) → Side-by-side result & field diff → Simulated MYR checkout → Developer earnings.**
 
 The UI is responsive (phone ≥ 360px, tablet 768px+, desktop 1024px+): matrix table ↔ stacked cards, bottom-sheet ↔
@@ -50,9 +50,9 @@ Data resets on backend restart (or `POST /v1/admin/reset-demo` in development).
 
 ## Demo script (3 minutes)
 
-1. Home → **Start a job**: the job form opens right on the landing page (or use Smart Match with the Manglish prompt → **Continue with the job form**).
-2. **Load sample batch** (7 RMB + 3 MYR receipts), *Balanced* → **See matches & prices for 10 items**.
-3. Matches: DocuScan ★ with *"70% of your receipts are RMB…"*, each card shows **RM min – max · likely**. Swap to the MYR-heavy batch → MyInvois Vision+RAG ★. Tick *data must stay inside kedAI* → the webhook is listed as excluded.
+1. Home → **Start a job**: the job form opens right on the landing page. Type the job in *What's the job?* (e.g. *Ekstrak resit supplier untuk MyInvois*); the form shows which AI freelancers fit.
+2. **Fill demo data → Receipts · mostly RMB (10)** fills the job title and 10 receipts (or write your own prompt in **Job details**), *Balanced* → **See matches & prices for 10 items**.
+3. Matches: DocuScan ★ with *"70% of your receipts are RMB…"*, each card shows **RM min – max · likely**. Back on the form, **Receipts · mostly MYR (10)** → MyInvois Vision+RAG ★. Tick *data must stay inside kedAI* → the webhook is listed as excluded.
 4. **Portfolio** (evidence drawer) or **Seller profile** → **Demo on your item 1** runs that one freelancer on the SME's own first receipt (PII masking, citations).
 5. **Hire** → wallet is short, so top up via DuitNow QR (**Pay RM 10 (simulated) and continue**) → the task runs item by item → **charged vs refunded**, results table, CSV / JSON export. *My tasks* (`/workspace`) lists it.
 6. Open `/hire/matches?demo=1`, tick *Demo: force over-estimate* → Hire → the task **pauses** after item 1 with *"about RM X – RM Y more"* → **Approve** (top up if needed) and it finishes, or **Stop** and the finished item is kept. A failed item costs **RM 0.00**.

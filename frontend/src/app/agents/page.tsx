@@ -83,8 +83,8 @@ function Explore() {
           {!ready ? <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="card h-72 animate-pulse bg-slate-100" />)}</div>
             : results.length === 0 ? (
               <div className="card flex flex-col items-center px-6 py-14 text-center"><span className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-500"><Icon name="search" /></span>
-                <h2 className="mt-4 text-lg font-bold">No agents match yet</h2><p className="mt-1 max-w-sm text-sm text-muted">Try fewer filters or a broader search, or describe your task and let Smart Match suggest something.</p>
-                <div className="mt-5 flex flex-col gap-2 sm:flex-row"><button className="btn-primary" onClick={() => router.replace("/agents")}>Reset filters</button><Link href="/match" className="btn-ghost">Try Smart Match</Link></div></div>
+                <h2 className="mt-4 text-lg font-bold">No agents match yet</h2><p className="mt-1 max-w-sm text-sm text-muted">Try fewer filters or a broader search, or start a job and we'll pick the AI for you.</p>
+                <div className="mt-5 flex flex-col gap-2 sm:flex-row"><button className="btn-primary" onClick={() => router.replace("/agents")}>Reset filters</button><Link href="/" className="btn-ghost">Start a job</Link></div></div>
             ) : <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{results.map((a) => <AgentCard key={a.slug} agent={a} />)}</div>}
         </section>
       </div>
