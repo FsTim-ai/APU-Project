@@ -1,8 +1,9 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-sans: "Roboto Slab", ui-serif, Georgia, serif;
+  --font-serif: "Roboto Slab", ui-serif, Georgia, serif;
+  --font-mono: "Roboto Slab", ui-serif, Georgia, serif;
 
   /* Brand: Navy #14213D (base) + Cream #F4EDE0 */
   --color-navy-950: #0b1426;

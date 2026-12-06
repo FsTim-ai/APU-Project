@@ -23,9 +23,9 @@ export default function SiteFooter() {
           </nav>
         ))}
       </div>
-      <div className="border-t border-border px-4 py-4 text-center text-xs text-muted">
+      {/* <div className="border-t border-border px-4 py-4 text-center text-xs text-muted">
         Prototype: catalogue entries other than the six benchmark-verified kedAI services are <strong>sample data</strong>. All payments and deployments are <strong>simulated</strong>. LHDN sample codes are an illustrative seed, not tax advice.
-      </div>
+      </div> */}
     </footer>
   );
 }
